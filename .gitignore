@@ -1,0 +1,14 @@
+# Secrets
+.env
+*.json.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local data
+data/raw/
+*.parquet

@@ -1,0 +1,26 @@
+[project]
+name = "reassort-agents"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "AKlilia", email = "99964139+AKlilia@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "google-adk>=2.15.1",
+    "google-cloud-bigquery>=3.47.0",
+]
+
+[project.scripts]
+reassort-agents = "reassort_agents:main"
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
