@@ -8,7 +8,7 @@
 #
 # `version` must equal the version of semantic_layer.yaml (checked by the tests).
 
-version: 1
+version: 2
 
 examples:
   - id: units_by_store_april_2016
@@ -288,7 +288,8 @@ examples:
         WHERE s.date BETWEEN '2015-12-04' AND '2016-05-22'
       ),
       zero_days AS (
-        SELECT *, DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
+        SELECT store_id, item_id, date, units, prior_avg_units,
+               DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
                     PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key
         FROM daily
         WHERE units = 0
@@ -323,7 +324,8 @@ examples:
         WHERE s.date BETWEEN '2014-12-04' AND '2016-01-31'
       ),
       zero_days AS (
-        SELECT *, DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
+        SELECT store_id, item_id, date, units, prior_avg_units,
+               DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
                     PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key
         FROM daily
         WHERE units = 0

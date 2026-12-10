@@ -20,6 +20,7 @@ class GuardrailError(Exception):
     kind:
       out_of_scope  - not a read-only query on the allowed datasets. Final: the agent must refuse.
       too_expensive - scans more than the byte cap. The agent may rewrite it with tighter filters.
+      select_star   - uses SELECT * or alias.*. The agent may rewrite it with explicit columns.
     """
 
     def __init__(self, kind: str, message: str):
@@ -29,7 +30,7 @@ class GuardrailError(Exception):
 
     @property
     def retryable(self) -> bool:
-        return self.kind == "too_expensive"
+        return self.kind in ("too_expensive", "select_star")
 
 
 FORBIDDEN_KEYWORDS = (
@@ -54,6 +55,12 @@ FORBIDDEN_KEYWORDS = (
     "ROLLBACK",
 )
 FORBIDDEN = re.compile(r"\b(" + "|".join(FORBIDDEN_KEYWORDS) + r")\b", re.IGNORECASE)
+# A "*" projection: right after SELECT [DISTINCT|ALL] or after a comma, optionally qualified
+# (t.* or `proj.ds.t`.*). COUNT(*) and multiplications (a * b) do not match.
+STAR_PROJECTION = re.compile(
+    r"(?:\bSELECT\s+(?:DISTINCT\s+|ALL\s+|AS\s+STRUCT\s+)?|,\s*)(?:(?:`[^`]*`|\w+)\s*\.\s*)*\*",
+    re.IGNORECASE,
+)
 TOP_LEVEL_LIMIT = re.compile(r"\bLIMIT\s+(\d+)(\s+OFFSET\s+\d+)?\s*$", re.IGNORECASE)
 
 
@@ -129,6 +136,11 @@ def check_static(sql: str) -> str:
     if re.search(r"(?i)INFORMATION_SCHEMA", masked):
         raise GuardrailError(
             "out_of_scope", "INFORMATION_SCHEMA is outside the allowed datasets."
+        )
+    if STAR_PROJECTION.search(masked):
+        raise GuardrailError(
+            "select_star",
+            "SELECT * is not allowed: list only the columns needed to answer.",
         )
     return cleaned
 

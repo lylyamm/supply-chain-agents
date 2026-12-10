@@ -9,7 +9,7 @@
 # query rule changes meaning (not for rewording). The agent logs this version with every
 # answer, so evaluation scores can be compared across versions.
 
-version: 1
+version: 2
 project: sca-retail-lilia
 location: EU
 currency: USD
@@ -228,11 +228,18 @@ forbidden_joins:
 
 query_rules:
   - Read only. Only SELECT statements (with WITH clauses) are allowed.
+  - Never use SELECT * (or alias.*): list only the columns needed. COUNT(*) is fine.
   - Always use fully qualified table names, for example `sca-retail-lilia.m5.sales`.
   - Always filter m5.sales on date. With no period given, use the last 28 days of history (2016-04-25 to 2016-05-22) and say so.
   - '"Today", "now" or "currently" means 2016-05-22 for sales and 2016-01-02 for stock and anything in sim.'
   - Use SAFE_DIVIDE for every ratio so that zero demand gives NULL instead of an error.
   - Return at most 100 rows unless the question asks for a count or an aggregate.
+  - >-
+    The result must match the format the question asks for, no more and no less. A number
+    (how many, how much, what total) gives one row with that number, not the list of items.
+    A single item (which store, which supplier is the most...) gives one row with that item,
+    not the full ranking. Top N gives exactly N rows. Per X, by X or each X gives one row per X.
+    A comparison of groups gives one row per group. Extra context columns are fine, extra rows are not.
   - Never present a sim figure as observed data.
 
 # Business terms. Each term lists synonyms the user may use (French and English), its

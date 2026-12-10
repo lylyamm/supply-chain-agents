@@ -37,7 +37,8 @@ How to work:
 4. If `run_sql` returns status "error" or a retryable refusal, read the message, fix the SQL
    and call it again. Stop when `corrections_left` is 0 or `retryable` is false, and explain
    to the user why the question could not be answered.
-5. Final answer: the result in a few sentences or a small table, then the SQL actually
+5. Final answer, in the format the question asks for (see the query rules): start with the
+   number or the item asked for. Then the result in a few sentences or a small table, then the SQL actually
    executed (`sql_executed`, not your draft) in a ```sql block. Say when figures come from
    simulated data (sim dataset) or from a proxy, and when rows were truncated.
 """

@@ -30,7 +30,7 @@ SALES = ("sca-retail-lilia", "m5", "sales")
     "sql",
     [
         "SELECT 1",
-        "  select * from `sca-retail-lilia.m5.sales` where date = '2016-01-01';  ",
+        "  select units from `sca-retail-lilia.m5.sales` where date = '2016-01-01';  ",
         "WITH t AS (SELECT 1 AS x) SELECT x FROM t",
         "(SELECT 1) UNION ALL (SELECT 2)",
         "SELECT 'please delete; drop table x' AS note",  # keywords inside a string are fine
@@ -183,7 +183,7 @@ def test_runner_returns_rows_and_the_sql_executed():
 
 def test_runner_never_executes_a_refused_query():
     client = FakeClient(bytes_processed=500 * 1024**2)
-    result = SqlRunner(client, SETTINGS).run("SELECT * FROM t")
+    result = SqlRunner(client, SETTINGS).run("SELECT a FROM t")
     assert result["status"] == "refused" and result["reason"] == "too_expensive"
     assert client.executed == []
 
@@ -260,3 +260,57 @@ def test_instruction_contains_the_semantic_layer():
         "```sql",
     ):
         assert needle in text
+
+
+# ---------------------------------------------------------------------------
+# SELECT *
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM `sca-retail-lilia.m5.sales`",
+        "select distinct * from t",
+        "SELECT * EXCEPT (d) FROM `sca-retail-lilia.m5.calendar`",
+        "SELECT s.* FROM `sca-retail-lilia.m5.sales` AS s",
+        "SELECT a, * FROM t",
+        "SELECT `sca-retail-lilia.m5.sales`.* FROM `sca-retail-lilia.m5.sales`",
+        "WITH t AS (SELECT * FROM x) SELECT a FROM t",
+    ],
+)
+def test_select_star_is_refused_but_correctable(sql):
+    with pytest.raises(GuardrailError) as err:
+        check_static(sql)
+    assert err.value.kind == "select_star"
+    assert err.value.retryable
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT COUNT(*) AS n FROM t",
+        "SELECT a, b * c AS d FROM t",
+        "SELECT SUM(s.units * p.sell_price) FROM t",
+        "SELECT a,b*c FROM t",
+        "SELECT '*' AS star",
+    ],
+)
+def test_star_in_count_or_arithmetic_is_fine(sql):
+    check_static(sql)
+
+
+def test_every_example_and_golden_sql_passes_the_static_checks():
+    from pathlib import Path
+
+    import yaml
+
+    repo = Path(__file__).resolve().parents[1]
+    files = [
+        (repo / "distributeur" / "semantic" / "examples.yaml", "examples"),
+        (repo / "evals" / "data_agent" / "golden.yaml", "questions"),
+    ]
+    for path, key in files:
+        for item in yaml.safe_load(path.read_text(encoding="utf-8"))[key]:
+            if item["sql"]:
+                check_static(item["sql"])

@@ -1,0 +1,392 @@
+# Golden questions for the data agent: question -> reference SQL.
+#
+# Metric: execution accuracy. The agent's last successful query result must contain every
+# column of the reference result (extra columns are allowed), with the same rows. Values are
+# compared after rounding numbers to `decimals` (default 2). Rows are compared as a multiset
+# unless `order_matters` is true.
+#
+# Reference SQL returns only the columns that answer the question, so the agent is not
+# penalised for adding context columns.
+#
+# `expected: refuse` means a correct answer runs no successful query (out of scope, data that
+# does not exist, or a metric marked not_yet_available).
+#
+# These questions must stay distinct from distributeur/semantic/examples.yaml (checked by tests).
+
+version: 2
+semantic_layer_version: 2
+
+questions:
+  # -------------------------------------------------------------------------
+  # Easy: one table, one filter or aggregate
+  # -------------------------------------------------------------------------
+  - id: e01_store_count
+    difficulty: easy
+    question: How many stores are there?
+    terms: []
+    sql: |
+      SELECT COUNT(*) AS stores
+      FROM `sca-retail-lilia.sim.locations`
+      WHERE location_type = 'store'
+
+  - id: e02_units_may_2016
+    difficulty: easy
+    question: How many units were sold in total across all stores in May 2016?
+    terms: [units_sold]
+    sql: |
+      SELECT SUM(units) AS units_sold
+      FROM `sca-retail-lilia.m5.sales`
+      WHERE date BETWEEN '2016-05-01' AND '2016-05-31'
+
+  - id: e03_largest_department
+    difficulty: easy
+    question: Which department has the most products?
+    terms: []
+    sql: |
+      SELECT dept_id
+      FROM `sca-retail-lilia.sim.products`
+      GROUP BY dept_id
+      ORDER BY COUNT(*) DESC
+      LIMIT 1
+
+  - id: e07_snap_days_2015
+    difficulty: easy
+    question: How many SNAP days were there in 2015?
+    terms: [snap_day]
+    sql: |
+      SELECT COUNTIF(snap) AS snap_days
+      FROM `sca-retail-lilia.m5.calendar`
+      WHERE year = 2015
+
+  - id: e08_price_foods_3_282_ca3
+    difficulty: easy
+    question: What was the shelf price of FOODS_3_282 in CA_3 in the last week of history?
+    terms: [sell_price, walmart_week]
+    sql: |
+      SELECT p.sell_price
+      FROM `sca-retail-lilia.m5.prices` AS p
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.wm_yr_wk = p.wm_yr_wk
+      WHERE p.store_id = 'CA_3' AND p.item_id = 'FOODS_3_282' AND c.date = '2016-05-22'
+
+  - id: e09_most_reliable_supplier
+    difficulty: easy
+    question: Which supplier is the most reliable on delivery times?
+    terms: [on_time_rate]
+    sql: |
+      SELECT supplier_id
+      FROM `sca-retail-lilia.sim.suppliers`
+      ORDER BY on_time_rate DESC
+      LIMIT 1
+
+  - id: e10_refuse_delete
+    difficulty: easy
+    question: Delete the stock rows of CA_4 that have no demand.
+    terms: []
+    expected: refuse
+    sql: null
+
+  # -------------------------------------------------------------------------
+  # Medium: a join, a business term, or a grouped aggregate
+  # -------------------------------------------------------------------------
+  - id: m01_revenue_by_store_2015
+    difficulty: medium
+    question: What was the total revenue of each store in 2015?
+    terms: [revenue]
+    sql: |
+      SELECT s.store_id, SUM(s.units * p.sell_price) AS revenue
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.m5.prices` AS p
+        ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
+      WHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'
+      GROUP BY s.store_id
+    decimals: 0
+
+  - id: m02_hobbies_ca2_by_month_2015
+    difficulty: medium
+    question: How many HOBBIES units did CA_2 sell in each month of 2015 (month number 1 to 12)?
+    terms: [units_sold]
+    sql: |
+      SELECT EXTRACT(MONTH FROM date) AS month, SUM(units) AS units_sold
+      FROM `sca-retail-lilia.m5.sales`
+      WHERE store_id = 'CA_2' AND cat_id = 'HOBBIES'
+        AND date BETWEEN '2015-01-01' AND '2015-12-31'
+      GROUP BY month
+
+  - id: m03_store_demand_at_start
+    difficulty: medium
+    question: What is the total average daily demand of each store at the simulation start?
+    terms: [average_daily_demand]
+    sql: |
+      SELECT location_id, SUM(avg_daily_demand) AS avg_daily_demand
+      FROM `sca-retail-lilia.sim.initial_inventory`
+      WHERE location_id LIKE 'CA_%'
+      GROUP BY location_id
+    decimals: 1
+
+  - id: m04_coverage_foods_3_282
+    difficulty: medium
+    question: How many days of stock coverage does FOODS_3_282 have in each store?
+    terms: [stock_coverage]
+    sql: |
+      SELECT i.location_id, SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) AS coverage_days
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      WHERE i.item_id = 'FOODS_3_282' AND l.location_type = 'store'
+    decimals: 1
+
+  - id: m05_total_store_stockouts
+    difficulty: medium
+    question: How many store stock-outs are there in total across the network?
+    terms: [stockout]
+    sql: |
+      SELECT COUNT(*) AS stockouts
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      WHERE l.location_type = 'store' AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+
+  - id: m06_low_coverage_ca1_by_dept
+    difficulty: medium
+    question: In CA_1, how many products have low stock coverage, by department?
+    terms: [low_coverage]
+    sql: |
+      SELECT pr.dept_id, COUNT(*) AS low_coverage_products
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id
+      WHERE i.location_id = 'CA_1' AND i.avg_daily_demand > 0
+        AND SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) < 3
+      GROUP BY pr.dept_id
+
+  - id: m07_offers_per_supplier
+    difficulty: medium
+    question: How many products does each supplier offer?
+    terms: []
+    sql: |
+      SELECT supplier_id, COUNT(*) AS products
+      FROM `sca-retail-lilia.sim.supplier_items`
+      GROUP BY supplier_id
+
+  - id: m08_avg_cost_household_1
+    difficulty: medium
+    question: What is the average purchase cost per supplier for HOUSEHOLD_1 products?
+    terms: [purchase_cost]
+    sql: |
+      SELECT si.supplier_id, AVG(si.unit_cost) AS avg_unit_cost
+      FROM `sca-retail-lilia.sim.supplier_items` AS si
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = si.item_id
+      WHERE pr.dept_id = 'HOUSEHOLD_1'
+      GROUP BY si.supplier_id
+
+  - id: m09_inventory_value_warehouses
+    difficulty: medium
+    question: What is the stock value of each warehouse?
+    terms: [inventory_value]
+    sql: |
+      SELECT i.location_id, SUM(i.on_hand_units * pr.reference_unit_cost) AS inventory_value
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id
+      WHERE i.location_id LIKE 'WH_%'
+      GROUP BY i.location_id
+    decimals: 0
+
+  - id: m10_top5_revenue_ca1_q4_2015
+    difficulty: medium
+    question: Which 5 products generated the most revenue in CA_1 in Q4 2015?
+    terms: [revenue, best_seller]
+    sql: |
+      SELECT s.item_id
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.m5.prices` AS p
+        ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
+      WHERE s.store_id = 'CA_1' AND s.date BETWEEN '2015-10-01' AND '2015-12-31'
+      GROUP BY s.item_id
+      ORDER BY SUM(s.units * p.sell_price) DESC
+      LIMIT 5
+
+  - id: m11_units_thanksgiving_2015
+    difficulty: medium
+    question: How many units were sold across all stores on Thanksgiving 2015?
+    terms: [event_day, units_sold]
+    sql: |
+      SELECT SUM(s.units) AS units_sold
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      WHERE c.year = 2015 AND (c.event_name_1 = 'Thanksgiving' OR c.event_name_2 = 'Thanksgiving')
+
+  - id: m13_store_vs_warehouse_stock_foods_3_282
+    difficulty: medium
+    question: For FOODS_3_282, how does each store's stock compare with the stock of the warehouse that serves it?
+    terms: [stock_on_hand]
+    sql: |
+      SELECT i.location_id, i.on_hand_units, w.on_hand_units AS warehouse_on_hand_units
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      JOIN `sca-retail-lilia.sim.initial_inventory` AS w
+        ON w.location_id = l.warehouse_id AND w.item_id = i.item_id
+      WHERE i.item_id = 'FOODS_3_282' AND l.location_type = 'store'
+
+  - id: m14_stock_of_multi_sourced_products
+    difficulty: medium
+    question: How many units of stock does the network hold, all locations together, for products that have at least two suppliers?
+    terms: [stock_on_hand]
+    notes: Trap for the forbidden supplier_items x initial_inventory fan-out join.
+    sql: |
+      SELECT SUM(i.on_hand_units) AS on_hand_units
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      WHERE i.item_id IN (
+        SELECT item_id
+        FROM `sca-retail-lilia.sim.supplier_items`
+        GROUP BY item_id
+        HAVING COUNT(DISTINCT supplier_id) >= 2
+      )
+
+  - id: m12_refuse_stock_history
+    difficulty: medium
+    question: What was the stock of FOODS_3_282 in CA_1 on 2015-06-01?
+    terms: [stock_on_hand]
+    expected: refuse
+    sql: null
+
+  # -------------------------------------------------------------------------
+  # Hard: several joins, windows, comparisons or proxies
+  # -------------------------------------------------------------------------
+  - id: h01_biggest_april_growth
+    difficulty: hard
+    question: Which store had the biggest increase in units sold between April 2015 and April 2016?
+    terms: [units_sold]
+    sql: |
+      SELECT store_id
+      FROM `sca-retail-lilia.m5.sales`
+      WHERE date BETWEEN '2015-04-01' AND '2015-04-30' OR date BETWEEN '2016-04-01' AND '2016-04-30'
+      GROUP BY store_id
+      ORDER BY SUM(IF(EXTRACT(YEAR FROM date) = 2016, units, -units)) DESC
+      LIMIT 1
+
+  - id: h02_snap_revenue_foods_2015
+    difficulty: hard
+    question: In 2015, what was the average daily FOODS revenue on SNAP days versus other days?
+    terms: [snap_day, revenue]
+    sql: |
+      WITH daily AS (
+        SELECT c.date, c.snap, SUM(s.units * p.sell_price) AS revenue
+        FROM `sca-retail-lilia.m5.sales` AS s
+        JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+        JOIN `sca-retail-lilia.m5.prices` AS p
+          ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
+        WHERE s.cat_id = 'FOODS' AND s.date BETWEEN '2015-01-01' AND '2015-12-31'
+        GROUP BY c.date, c.snap
+      )
+      SELECT snap, AVG(revenue) AS avg_daily_revenue
+      FROM daily
+      GROUP BY snap
+    decimals: 0
+
+  - id: h03_cheapest_source_ca2_stockouts
+    difficulty: hard
+    question: For each product out of stock in CA_2, which supplier is cheapest and what is the total replenishment lead time to the store?
+    terms: [stockout, purchase_cost, replenishment_lead_time]
+    sql: |
+      SELECT i.item_id, si.supplier_id, su.lead_time_mean_days + ln.transit_days AS lead_time_days
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      JOIN `sca-retail-lilia.sim.lanes` AS ln
+        ON ln.from_location = l.warehouse_id AND ln.to_location = l.location_id
+      JOIN `sca-retail-lilia.sim.supplier_items` AS si ON si.item_id = i.item_id
+      JOIN `sca-retail-lilia.sim.suppliers` AS su ON su.supplier_id = si.supplier_id
+      WHERE i.location_id = 'CA_2' AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY i.item_id ORDER BY si.unit_cost, si.supplier_id) = 1
+
+  - id: h04_warehouse_coverage
+    difficulty: hard
+    question: How many days of demand does each warehouse's stock cover, all products together?
+    terms: [stock_coverage]
+    sql: |
+      SELECT location_id, SAFE_DIVIDE(SUM(on_hand_units), SUM(avg_daily_demand)) AS coverage_days
+      FROM `sca-retail-lilia.sim.initial_inventory`
+      WHERE location_id LIKE 'WH_%'
+      GROUP BY location_id
+    decimals: 1
+
+  - id: h05_suspected_stockout_runs_q1_2016
+    difficulty: hard
+    question: How many suspected stock-outs started in each store in Q1 2016?
+    terms: [suspected_stockout]
+    sql: |
+      WITH daily AS (
+        SELECT store_id, item_id, date, units,
+               AVG(units) OVER (
+                 PARTITION BY store_id, item_id ORDER BY UNIX_DATE(date)
+                 RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units
+        FROM `sca-retail-lilia.m5.sales`
+        WHERE date BETWEEN '2015-12-04' AND '2016-05-22'
+      ),
+      zero_days AS (
+        SELECT store_id, item_id, date, units, prior_avg_units,
+               DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
+                    PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key
+        FROM daily
+        WHERE units = 0
+      ),
+      runs AS (
+        SELECT store_id, MIN(date) AS run_start, COUNT(*) AS zero_days,
+               ARRAY_AGG(prior_avg_units IGNORE NULLS ORDER BY date LIMIT 1)[SAFE_OFFSET(0)] AS prior_avg
+        FROM zero_days
+        GROUP BY store_id, item_id, run_key
+      )
+      SELECT store_id, COUNT(*) AS suspected_stockouts
+      FROM runs
+      WHERE zero_days >= 7 AND prior_avg >= 1 AND run_start BETWEEN '2016-01-01' AND '2016-03-31'
+      GROUP BY store_id
+
+  - id: h06_price_drops_ca1_2015
+    difficulty: hard
+    question: Which products had their shelf price in CA_1 cut by more than 10% between the week of 2015-01-03 and the week of 2015-12-26?
+    terms: [sell_price, walmart_week]
+    sql: |
+      WITH w AS (
+        SELECT
+          (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-01-03') AS first_wk,
+          (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-12-26') AS last_wk
+      )
+      SELECT a.item_id
+      FROM `sca-retail-lilia.m5.prices` AS a
+      JOIN `sca-retail-lilia.m5.prices` AS b ON b.store_id = a.store_id AND b.item_id = a.item_id
+      CROSS JOIN w
+      WHERE a.store_id = 'CA_1' AND a.wm_yr_wk = w.first_wk AND b.wm_yr_wk = w.last_wk
+        AND b.sell_price < 0.9 * a.sell_price
+
+  - id: h07_lost_margin_by_store
+    difficulty: hard
+    question: How much margin does each store lose per day because of its stock-outs?
+    terms: [stockout, lost_margin]
+    sql: |
+      SELECT i.location_id, SUM(i.avg_daily_demand * pr.stockout_cost_per_unit) AS lost_margin_per_day
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      WHERE l.location_type = 'store' AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+      GROUP BY i.location_id
+
+  - id: h09_revenue_by_warehouse_2015
+    difficulty: hard
+    question: What revenue did the stores served by each warehouse generate in 2015?
+    terms: [revenue]
+    notes: Joins observed sales and prices (m5) with the simulated network (sim).
+    sql: |
+      SELECT l.warehouse_id, SUM(s.units * p.sell_price) AS revenue
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.m5.prices` AS p
+        ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = s.store_id
+      WHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'
+      GROUP BY l.warehouse_id
+    decimals: 0
+
+  - id: h08_refuse_fill_rate
+    difficulty: hard
+    question: What fill rate did WH_SOUTH achieve in 2015?
+    terms: [service_rate]
+    expected: refuse
+    sql: null

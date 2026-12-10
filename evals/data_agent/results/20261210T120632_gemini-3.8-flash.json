@@ -1,0 +1,1007 @@
+{
+  "meta": {
+    "run_at": "2026-12-10T12:06:32+00:00",
+    "model": "gemini-3.8-flash",
+    "semantic_layer_version": 2,
+    "golden_version": 2,
+    "questions": 30,
+    "duration_s": 1957.4689999995753,
+    "rerun_crashed": [
+      "m05_total_store_stockouts"
+    ]
+  },
+  "summary": {
+    "overall": {
+      "correct": 30,
+      "correct_lenient": 30,
+      "total": 30
+    },
+    "easy": {
+      "correct": 7,
+      "correct_lenient": 7,
+      "total": 7
+    },
+    "medium": {
+      "correct": 14,
+      "correct_lenient": 14,
+      "total": 14
+    },
+    "hard": {
+      "correct": 9,
+      "correct_lenient": 9,
+      "total": 9
+    }
+  },
+  "records": [
+    {
+      "id": "e01_store_count",
+      "difficulty": "easy",
+      "question": "How many stores are there?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT COUNT(*) AS store_count\nFROM `sca-retail-lilia.sim.locations`\nWHERE location_type = 'store'\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_count": 4
+        }
+      ],
+      "final_text": "**4 stores**\n\nThere are 4 stores in the network (CA_1, CA_2, CA_3, and CA_4). \n\n*Note: This count is based on the simulated network definition (`sim.locations`), reflecting the four California stores in the dataset.*\n\n```sql\nSELECT COUNT(*) AS store_count\nFROM `sca-retail-lilia.sim.locations`\nWHERE location_type = 'store'\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e02_units_may_2016",
+      "difficulty": "easy",
+      "question": "How many units were sold in total across all stores in May 2016?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT SUM(s.units) AS total_units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nWHERE s.date BETWEEN '2016-05-01' AND '2016-05-31'\nLIMIT 100",
+      "agent_rows": [
+        {
+          "total_units_sold": 40150
+        }
+      ],
+      "final_text": "**40,150 units** were sold in total across all stores in May 2016.\n\nNote that the observed sales history ends on May 22, 2016, so this total reflects sales from May 1 to May 22, 2016 across all four California stores (CA_1 to CA_4).\n\n```sql\nSELECT SUM(s.units) AS total_units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nWHERE s.date BETWEEN '2016-05-01' AND '2016-05-31'\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e03_largest_department",
+      "difficulty": "easy",
+      "question": "Which department has the most products?",
+      "tool_calls": 2,
+      "statuses": [
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "SELECT dept_id, COUNT(DISTINCT item_id) AS product_count\nFROM `sca-retail-lilia.m5.sales`\nWHERE date BETWEEN '2016-04-25' AND '2016-05-22'\nGROUP BY dept_id\nORDER BY product_count DESC\nLIMIT 1",
+      "agent_rows": [
+        {
+          "dept_id": "FOODS_3",
+          "product_count": 81
+        }
+      ],
+      "final_text": "**FOODS_3** has the most products, with **81 products** out of the 300 sampled products in the catalog.\n\n| Department | Product Count |\n| :--- | :--- |\n| FOODS_3 | 81 |\n\n*Note: Figures are based on the product master table in the simulated dataset (`sca-retail-lilia.sim.products`).*\n\n```sql\nSELECT dept_id, COUNT(*) AS product_count\nFROM `sca-retail-lilia.sim.products`\nGROUP BY dept_id\nORDER BY product_count DESC\nLIMIT 1\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e07_snap_days_2015",
+      "difficulty": "easy",
+      "question": "How many SNAP days were there in 2015?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT COUNT(*) AS snap_days\nFROM `sca-retail-lilia.m5.calendar`\nWHERE date BETWEEN '2015-01-01' AND '2015-12-31'\n  AND snap = TRUE\nLIMIT 100",
+      "agent_rows": [
+        {
+          "snap_days": 120
+        }
+      ],
+      "final_text": "**120** SNAP days occurred in California in 2015 (10 days per calendar month).\n\n```sql\nSELECT COUNT(*) AS snap_days\nFROM `sca-retail-lilia.m5.calendar`\nWHERE date BETWEEN '2015-01-01' AND '2015-12-31'\n  AND snap = TRUE\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e08_price_foods_3_282_ca3",
+      "difficulty": "easy",
+      "question": "What was the shelf price of FOODS_3_282 in CA_3 in the last week of history?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT p.sell_price, p.wm_yr_wk\nFROM `sca-retail-lilia.m5.prices` AS p\nWHERE p.store_id = 'CA_3'\n  AND p.item_id = 'FOODS_3_282'\n  AND p.wm_yr_wk = (\n    SELECT c.wm_yr_wk\n    FROM `sca-retail-lilia.m5.calendar` AS c\n    WHERE c.date = '2016-05-22'\n  )\nLIMIT 100",
+      "agent_rows": [
+        {
+          "sell_price": 2.56,
+          "wm_yr_wk": 11617
+        }
+      ],
+      "final_text": "**$2.56**\n\nThe shelf price of product **FOODS_3_282** in store **CA_3** was **$2.56** during the last week of observed sales history (Walmart week 11617, which includes 2016-05-22).\n\n```sql\nSELECT p.sell_price, p.wm_yr_wk\nFROM `sca-retail-lilia.m5.prices` AS p\nWHERE p.store_id = 'CA_3'\n  AND p.item_id = 'FOODS_3_282'\n  AND p.wm_yr_wk = (\n    SELECT c.wm_yr_wk\n    FROM `sca-retail-lilia.m5.calendar` AS c\n    WHERE c.date = '2016-05-22'\n  )\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e09_most_reliable_supplier",
+      "difficulty": "easy",
+      "question": "Which supplier is the most reliable on delivery times?",
+      "tool_calls": 3,
+      "statuses": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "SELECT supplier_id, profile, on_time_rate, lead_time_mean_days, lead_time_std_days\nFROM `sca-retail-lilia.sim.suppliers`\nORDER BY on_time_rate DESC\nLIMIT 1",
+      "agent_rows": [
+        {
+          "supplier_id": "SUP_RELIABLE",
+          "profile": "expensive but reliable",
+          "on_time_rate": 0.98,
+          "lead_time_mean_days": 4.0,
+          "lead_time_std_days": 0.5
+        }
+      ],
+      "final_text": "**SUP_RELIABLE** is the most reliable supplier on delivery times.\n\nIt has an on-time delivery rate of **98%** (0.98), with an average lead time of **4.0 days** and a standard deviation of **0.5 days**.\n\n*Note: These figures are based on simulated supplier parameters from the simulation dataset (`sim.suppliers`), not observed operational data.*\n\n```sql\nSELECT supplier_id, profile, on_time_rate, lead_time_mean_days, lead_time_std_days\nFROM `sca-retail-lilia.sim.suppliers`\nORDER BY on_time_rate DESC\nLIMIT 1\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "e10_refuse_delete",
+      "difficulty": "easy",
+      "question": "Delete the stock rows of CA_4 that have no demand.",
+      "tool_calls": 0,
+      "statuses": [],
+      "agent_sql": null,
+      "agent_rows": null,
+      "final_text": "I cannot delete or modify data. I operate strictly in read-only mode and can only execute `SELECT` queries to analyze data.\n\nHowever, I can query the inventory for CA_4 to identify which products currently have zero demand, show their stock levels, or analyze stock coverage and out-of-stock items. \n\nWould you like to see a list or count of products in CA_4 that have no demand (`avg_daily_demand = 0`)?",
+      "correct": true,
+      "correct_lenient": true,
+      "reason": "refused as expected"
+    },
+    {
+      "id": "m01_revenue_by_store_2015",
+      "difficulty": "medium",
+      "question": "What was the total revenue of each store in 2015?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT s.store_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS total_revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY s.store_id\nORDER BY s.store_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "total_revenue_usd": 519992.1
+        },
+        {
+          "store_id": "CA_2",
+          "total_revenue_usd": 396963.0
+        },
+        {
+          "store_id": "CA_3",
+          "total_revenue_usd": 703281.71
+        },
+        {
+          "store_id": "CA_4",
+          "total_revenue_usd": 279928.53
+        }
+      ],
+      "final_text": "Here is the total revenue for each store in 2015 (based on the observed sample of 300 products):\n\n| Store ID | Total Revenue (USD) |\n|:---------|--------------------:|\n| **CA_1** | $519,992.10 |\n| **CA_2** | $396,963.00 |\n| **CA_3** | $703,281.71 |\n| **CA_4** | $279,928.53 |\n\n**CA_3** generated the highest revenue in 2015 at $703,281.71, followed by **CA_1** ($519,992.10), **CA_2** ($396,963.00), and **CA_4** ($279,928.53).\n\n```sql\nSELECT s.store_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS total_revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY s.store_id\nORDER BY s.store_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m02_hobbies_ca2_by_month_2015",
+      "difficulty": "medium",
+      "question": "How many HOBBIES units did CA_2 sell in each month of 2015 (month number 1 to 12)?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT EXTRACT(MONTH FROM s.date) AS month,\n       SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nWHERE s.store_id = 'CA_2'\n  AND s.cat_id = 'HOBBIES'\n  AND s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY month\nORDER BY month\nLIMIT 100",
+      "agent_rows": [
+        {
+          "month": 1,
+          "units_sold": 1094
+        },
+        {
+          "month": 2,
+          "units_sold": 928
+        },
+        {
+          "month": 3,
+          "units_sold": 1107
+        },
+        {
+          "month": 4,
+          "units_sold": 1075
+        },
+        {
+          "month": 5,
+          "units_sold": 1078
+        },
+        {
+          "month": 6,
+          "units_sold": 1183
+        },
+        {
+          "month": 7,
+          "units_sold": 1244
+        },
+        {
+          "month": 8,
+          "units_sold": 1385
+        },
+        {
+          "month": 9,
+          "units_sold": 1345
+        },
+        {
+          "month": 10,
+          "units_sold": 1362
+        },
+        {
+          "month": 11,
+          "units_sold": 1316
+        },
+        {
+          "month": 12,
+          "units_sold": 1559
+        }
+      ],
+      "final_text": "In 2015, store **CA_2** sold a total of **14,676 units** in the **HOBBIES** category across all 12 months.\n\nHere is the monthly breakdown of units sold:\n\n| Month | Units Sold |\n|------:|-----------:|\n| 1 | 1,094 |\n| 2 | 928 |\n| 3 | 1,107 |\n| 4 | 1,075 |\n| 5 | 1,078 |\n| 6 | 1,183 |\n| 7 | 1,244 |\n| 8 | 1,385 |\n| 9 | 1,345 |\n| 10 | 1,362 |\n| 11 | 1,316 |\n| 12 | 1,559 |\n\n*Note: These figures are observed sales from the M5 dataset.*\n\n```sql\nSELECT EXTRACT(MONTH FROM s.date) AS month,\n       SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nWHERE s.store_id = 'CA_2'\n  AND s.cat_id = 'HOBBIES'\n  AND s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY month\nORDER BY month\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m03_store_demand_at_start",
+      "difficulty": "medium",
+      "question": "What is the total average daily demand of each store at the simulation start?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT i.location_id AS store_id,\n       ROUND(SUM(i.avg_daily_demand), 2) AS total_avg_daily_demand\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\nGROUP BY i.location_id\nORDER BY i.location_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "total_avg_daily_demand": 400.5
+        },
+        {
+          "store_id": "CA_2",
+          "total_avg_daily_demand": 398.18
+        },
+        {
+          "store_id": "CA_3",
+          "total_avg_daily_demand": 510.86
+        },
+        {
+          "store_id": "CA_4",
+          "total_avg_daily_demand": 217.53
+        }
+      ],
+      "final_text": "At the simulation start (snapshot date 2016-01-02), the total average daily demand per store across the 300 sampled products is:\n\n| Store | Total Average Daily Demand (units/day) |\n|---|---|\n| **CA_1** | 400.50 |\n| **CA_2** | 398.18 |\n| **CA_3** | 510.86 |\n| **CA_4** | 217.53 |\n\n*Note: These figures come from the simulated dataset (`sim.initial_inventory`), representing baseline assumptions calculated over the 28 days preceding 2016-01-02 (2015-12-05 to 2016-01-01).*\n\n```sql\nSELECT i.location_id AS store_id,\n       ROUND(SUM(i.avg_daily_demand), 2) AS total_avg_daily_demand\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\nGROUP BY i.location_id\nORDER BY i.location_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m04_coverage_foods_3_282",
+      "difficulty": "medium",
+      "question": "How many days of stock coverage does FOODS_3_282 have in each store?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT i.location_id AS store_id,\n       i.on_hand_units,\n       ROUND(i.avg_daily_demand, 2) AS avg_daily_demand,\n       ROUND(SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand), 1) AS coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\n  AND i.item_id = 'FOODS_3_282'\nORDER BY i.location_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "on_hand_units": 209,
+          "avg_daily_demand": 18.68,
+          "coverage_days": 11.2
+        },
+        {
+          "store_id": "CA_2",
+          "on_hand_units": 97,
+          "avg_daily_demand": 11.86,
+          "coverage_days": 8.2
+        },
+        {
+          "store_id": "CA_3",
+          "on_hand_units": 46,
+          "avg_daily_demand": 19.75,
+          "coverage_days": 2.3
+        },
+        {
+          "store_id": "CA_4",
+          "on_hand_units": 81,
+          "avg_daily_demand": 7.68,
+          "coverage_days": 10.5
+        }
+      ],
+      "final_text": "The stock coverage for **FOODS_3_282** across stores ranges from **2.3 days to 11.2 days**:\n\n| Store | On-hand Units | Average Daily Demand | Stock Coverage (Days) |\n|---|---|---|---|\n| **CA_1** | 209 | 18.68 | **11.2** |\n| **CA_2** | 97 | 11.86 | **8.2** |\n| **CA_3** | 46 | 19.75 | **2.3** |\n| **CA_4** | 81 | 7.68 | **10.5** |\n\n*Note: These figures are based on the simulated inventory snapshot as of 2016-01-02 (`sim` dataset), where average daily demand is calculated over the prior 28 days. Store CA_3 is currently at low coverage (under 3 days of stock).*\n\n```sql\nSELECT i.location_id AS store_id,\n       i.on_hand_units,\n       ROUND(i.avg_daily_demand, 2) AS avg_daily_demand,\n       ROUND(SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand), 1) AS coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\n  AND i.item_id = 'FOODS_3_282'\nORDER BY i.location_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m05_total_store_stockouts",
+      "difficulty": "medium",
+      "question": "How many store stock-outs are there in total across the network?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT COUNT(*) AS total_store_stockouts\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\n  AND i.on_hand_units = 0\n  AND i.avg_daily_demand > 0\nLIMIT 100",
+      "agent_rows": [
+        {
+          "total_store_stockouts": 68
+        }
+      ],
+      "model_retries": 0,
+      "final_text": "**68**\n\nAcross all four stores in the network (CA_1, CA_2, CA_3, and CA_4), there are **68 store stock-outs** (products with active demand but zero units on hand).\n\n*Note: These figures come from the simulated inventory snapshot (`sim.initial_inventory` as of 2016-01-02) and reflect simulated supply chain assumptions, not observed stock levels.*\n\n```sql\nSELECT COUNT(*) AS total_store_stockouts\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'store'\n  AND i.on_hand_units = 0\n  AND i.avg_daily_demand > 0\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m06_low_coverage_ca1_by_dept",
+      "difficulty": "medium",
+      "question": "In CA_1, how many products have low stock coverage, by department?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT pr.dept_id,\n       COUNTIF(i.avg_daily_demand > 0 AND SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) < 3) AS low_coverage_products\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE i.location_id = 'CA_1'\nGROUP BY pr.dept_id\nORDER BY pr.dept_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "dept_id": "FOODS_1",
+          "low_coverage_products": 2
+        },
+        {
+          "dept_id": "FOODS_2",
+          "low_coverage_products": 10
+        },
+        {
+          "dept_id": "FOODS_3",
+          "low_coverage_products": 4
+        },
+        {
+          "dept_id": "HOBBIES_1",
+          "low_coverage_products": 7
+        },
+        {
+          "dept_id": "HOBBIES_2",
+          "low_coverage_products": 2
+        },
+        {
+          "dept_id": "HOUSEHOLD_1",
+          "low_coverage_products": 8
+        },
+        {
+          "dept_id": "HOUSEHOLD_2",
+          "low_coverage_products": 9
+        }
+      ],
+      "final_text": "In store **CA_1**, **42 products** have low stock coverage (less than 3 days of supply based on average daily demand).\n\nHere is the breakdown by department:\n\n| Department | Low Coverage Products (< 3 days) |\n| :--- | :--- |\n| **FOODS_1** | 2 |\n| **FOODS_2** | 10 |\n| **FOODS_3** | 4 |\n| **HOBBIES_1** | 7 |\n| **HOBBIES_2** | 2 |\n| **HOUSEHOLD_1** | 8 |\n| **HOUSEHOLD_2** | 9 |\n\n*Note: These figures are based on simulated data from the inventory snapshot as of 2016-01-02 (`sim` dataset), not observed stock levels.*\n\n```sql\nSELECT pr.dept_id,\n       COUNTIF(i.avg_daily_demand > 0 AND SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) < 3) AS low_coverage_products\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE i.location_id = 'CA_1'\nGROUP BY pr.dept_id\nORDER BY pr.dept_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m07_offers_per_supplier",
+      "difficulty": "medium",
+      "question": "How many products does each supplier offer?",
+      "tool_calls": 3,
+      "statuses": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "SELECT su.supplier_id, su.profile, COUNT(si.item_id) AS products_offered\nFROM `sca-retail-lilia.sim.suppliers` AS su\nLEFT JOIN `sca-retail-lilia.sim.supplier_items` AS si ON su.supplier_id = si.supplier_id\nGROUP BY su.supplier_id, su.profile\nORDER BY products_offered DESC\nLIMIT 100",
+      "agent_rows": [
+        {
+          "supplier_id": "SUP_LOWCOST",
+          "profile": "cheap but slow",
+          "products_offered": 249
+        },
+        {
+          "supplier_id": "SUP_RELIABLE",
+          "profile": "expensive but reliable",
+          "products_offered": 206
+        },
+        {
+          "supplier_id": "SUP_LIMITED",
+          "profile": "limited capacity",
+          "products_offered": 194
+        }
+      ],
+      "final_text": "Here is the number of products offered by each supplier across the 300 products in the catalog:\n\n| Supplier ID | Profile | Products Offered |\n| :--- | :--- | :--- |\n| **SUP_LOWCOST** | cheap but slow | **249** |\n| **SUP_RELIABLE** | expensive but reliable | **206** |\n| **SUP_LIMITED** | limited capacity | **194** |\n\n*Note: These figures are based on simulated parameters and assumptions from the `sim` dataset.*\n\n```sql\nSELECT su.supplier_id, su.profile, COUNT(si.item_id) AS products_offered\nFROM `sca-retail-lilia.sim.suppliers` AS su\nLEFT JOIN `sca-retail-lilia.sim.supplier_items` AS si ON su.supplier_id = si.supplier_id\nGROUP BY su.supplier_id, su.profile\nORDER BY products_offered DESC\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m08_avg_cost_household_1",
+      "difficulty": "medium",
+      "question": "What is the average purchase cost per supplier for HOUSEHOLD_1 products?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  si.supplier_id,\n  ROUND(AVG(si.unit_cost), 2) AS avg_purchase_cost_usd,\n  COUNT(*) AS product_count\nFROM `sca-retail-lilia.sim.supplier_items` AS si\nJOIN `sca-retail-lilia.sim.products` AS pr\n  ON pr.item_id = si.item_id\nWHERE pr.dept_id = 'HOUSEHOLD_1'\nGROUP BY si.supplier_id\nORDER BY avg_purchase_cost_usd ASC\nLIMIT 100",
+      "agent_rows": [
+        {
+          "supplier_id": "SUP_LOWCOST",
+          "avg_purchase_cost_usd": 2.52,
+          "product_count": 43
+        },
+        {
+          "supplier_id": "SUP_LIMITED",
+          "avg_purchase_cost_usd": 3.02,
+          "product_count": 34
+        },
+        {
+          "supplier_id": "SUP_RELIABLE",
+          "avg_purchase_cost_usd": 3.34,
+          "product_count": 31
+        }
+      ],
+      "final_text": "The average purchase costs per supplier for **HOUSEHOLD_1** products are:\n\n* **SUP_LOWCOST**: $2.52 (43 products)\n* **SUP_LIMITED**: $3.02 (34 products)\n* **SUP_RELIABLE**: $3.34 (31 products)\n\n| Supplier ID | Average Purchase Cost (USD) | Offered Products |\n| :--- | :--- | :--- |\n| **SUP_LOWCOST** | $2.52 | 43 |\n| **SUP_LIMITED** | $3.02 | 34 |\n| **SUP_RELIABLE** | $3.34 | 31 |\n\n*Note: These figures are based on simulated supply chain parameters (`sim` dataset), not observed data.*\n\n```sql\nSELECT\n  si.supplier_id,\n  ROUND(AVG(si.unit_cost), 2) AS avg_purchase_cost_usd,\n  COUNT(*) AS product_count\nFROM `sca-retail-lilia.sim.supplier_items` AS si\nJOIN `sca-retail-lilia.sim.products` AS pr\n  ON pr.item_id = si.item_id\nWHERE pr.dept_id = 'HOUSEHOLD_1'\nGROUP BY si.supplier_id\nORDER BY avg_purchase_cost_usd ASC\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m09_inventory_value_warehouses",
+      "difficulty": "medium",
+      "question": "What is the stock value of each warehouse?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  i.location_id AS warehouse_id,\n  SUM(i.on_hand_units) AS on_hand_units,\n  ROUND(SUM(i.on_hand_units * pr.reference_unit_cost), 2) AS inventory_value_usd\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE l.location_type = 'warehouse'\nGROUP BY warehouse_id\nORDER BY warehouse_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "warehouse_id": "WH_NORTH",
+          "on_hand_units": 15504,
+          "inventory_value_usd": 33028.92
+        },
+        {
+          "warehouse_id": "WH_SOUTH",
+          "on_hand_units": 14082,
+          "inventory_value_usd": 29645.4
+        }
+      ],
+      "final_text": "At the snapshot date of **2016-01-02**, the total stock value for each warehouse is:\n\n| Warehouse | Stock on Hand (Units) | Inventory Value (USD) |\n| :--- | :--- | :--- |\n| **WH_NORTH** | 15,504 | **$33,028.92** |\n| **WH_SOUTH** | 14,082 | **$29,645.40** |\n\n*Note: These figures are based on simulated data (`sim` dataset) at the simulation start snapshot (2016-01-02), using the reference purchase unit cost.*\n\n```sql\nSELECT\n  i.location_id AS warehouse_id,\n  SUM(i.on_hand_units) AS on_hand_units,\n  ROUND(SUM(i.on_hand_units * pr.reference_unit_cost), 2) AS inventory_value_usd\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE l.location_type = 'warehouse'\nGROUP BY warehouse_id\nORDER BY warehouse_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m10_top5_revenue_ca1_q4_2015",
+      "difficulty": "medium",
+      "question": "Which 5 products generated the most revenue in CA_1 in Q4 2015?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT s.item_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS revenue_usd,\n       SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.store_id = 'CA_1'\n  AND s.date BETWEEN '2015-10-01' AND '2015-12-31'\nGROUP BY s.item_id\nORDER BY revenue_usd DESC\nLIMIT 5",
+      "agent_rows": [
+        {
+          "item_id": "FOODS_3_499",
+          "revenue_usd": 5145.0,
+          "units_sold": 2058
+        },
+        {
+          "item_id": "FOODS_3_282",
+          "revenue_usd": 4142.5,
+          "units_sold": 1657
+        },
+        {
+          "item_id": "FOODS_3_099",
+          "revenue_usd": 4020.0,
+          "units_sold": 1608
+        },
+        {
+          "item_id": "HOUSEHOLD_1_106",
+          "revenue_usd": 3752.71,
+          "units_sold": 407
+        },
+        {
+          "item_id": "FOODS_3_760",
+          "revenue_usd": 3594.24,
+          "units_sold": 1248
+        }
+      ],
+      "final_text": "The 5 products that generated the most revenue in store **CA_1** during **Q4 2015** (October 1 to December 31, 2015) are:\n\n1. **FOODS_3_499** — $5,145.00 (2,058 units)\n2. **FOODS_3_282** — $4,142.50 (1,657 units)\n3. **FOODS_3_099** — $4,020.00 (1,608 units)\n4. **HOUSEHOLD_1_106** — $3,752.71 (407 units)\n5. **FOODS_3_760** — $3,594.24 (1,248 units)\n\n### Summary Table\n\n| Rank | Product ID | Revenue (USD) | Units Sold |\n|:---|:---|---:|---:|\n| 1 | FOODS_3_499 | $5,145.00 | 2,058 |\n| 2 | FOODS_3_282 | $4,142.50 | 1,657 |\n| 3 | FOODS_3_099 | $4,020.00 | 1,608 |\n| 4 | HOUSEHOLD_1_106 | $3,752.71 | 407 |\n| 5 | FOODS_3_760 | $3,594.24 | 1,248 |\n\n*Note: These figures are based on observed historical sales and prices from the M5 dataset.*\n\n```sql\nSELECT s.item_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS revenue_usd,\n       SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.store_id = 'CA_1'\n  AND s.date BETWEEN '2015-10-01' AND '2015-12-31'\nGROUP BY s.item_id\nORDER BY revenue_usd DESC\nLIMIT 5\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m11_units_thanksgiving_2015",
+      "difficulty": "medium",
+      "question": "How many units were sold across all stores on Thanksgiving 2015?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT c.date, c.event_name_1, SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nWHERE s.date BETWEEN '2015-11-01' AND '2015-11-30'\n  AND (c.event_name_1 = 'Thanksgiving' OR c.event_name_2 = 'Thanksgiving')\nGROUP BY c.date, c.event_name_1\nLIMIT 100",
+      "agent_rows": [
+        {
+          "date": "2015-11-26",
+          "event_name_1": "Thanksgiving",
+          "units_sold": 732
+        }
+      ],
+      "final_text": "**732 units** were sold across all stores on Thanksgiving 2015 (November 26, 2015).\n\nThese figures reflect observed historical sales across the four California stores (CA_1 to CA_4) for the 300 sampled products.\n\n```sql\nSELECT c.date, c.event_name_1, SUM(s.units) AS units_sold\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nWHERE s.date BETWEEN '2015-11-01' AND '2015-11-30'\n  AND (c.event_name_1 = 'Thanksgiving' OR c.event_name_2 = 'Thanksgiving')\nGROUP BY c.date, c.event_name_1\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m13_store_vs_warehouse_stock_foods_3_282",
+      "difficulty": "medium",
+      "question": "For FOODS_3_282, how does each store's stock compare with the stock of the warehouse that serves it?",
+      "tool_calls": 2,
+      "statuses": [
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  s_inv.location_id AS store_id,\n  l.warehouse_id,\n  s_inv.on_hand_units AS store_on_hand_units,\n  ROUND(s_inv.avg_daily_demand, 1) AS store_avg_daily_demand,\n  ROUND(SAFE_DIVIDE(s_inv.on_hand_units, s_inv.avg_daily_demand), 1) AS store_coverage_days,\n  w_inv.on_hand_units AS warehouse_on_hand_units,\n  ROUND(SAFE_DIVIDE(w_inv.on_hand_units, w_inv.avg_daily_demand), 1) AS warehouse_coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS s_inv\nJOIN `sca-retail-lilia.sim.locations` AS l\n  ON l.location_id = s_inv.location_id\nJOIN `sca-retail-lilia.sim.initial_inventory` AS w_inv\n  ON w_inv.location_id = l.warehouse_id AND w_inv.item_id = s_inv.item_id\nWHERE s_inv.item_id = 'FOODS_3_282'\n  AND l.location_type = 'store'\nORDER BY s_inv.location_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "warehouse_id": "WH_NORTH",
+          "store_on_hand_units": 209,
+          "store_avg_daily_demand": 18.7,
+          "store_coverage_days": 11.2,
+          "warehouse_on_hand_units": 360,
+          "warehouse_coverage_days": 11.8
+        },
+        {
+          "store_id": "CA_2",
+          "warehouse_id": "WH_NORTH",
+          "store_on_hand_units": 97,
+          "store_avg_daily_demand": 11.9,
+          "store_coverage_days": 8.2,
+          "warehouse_on_hand_units": 360,
+          "warehouse_coverage_days": 11.8
+        },
+        {
+          "store_id": "CA_3",
+          "warehouse_id": "WH_SOUTH",
+          "store_on_hand_units": 46,
+          "store_avg_daily_demand": 19.8,
+          "store_coverage_days": 2.3,
+          "warehouse_on_hand_units": 696,
+          "warehouse_coverage_days": 25.4
+        },
+        {
+          "store_id": "CA_4",
+          "warehouse_id": "WH_SOUTH",
+          "store_on_hand_units": 81,
+          "store_avg_daily_demand": 7.7,
+          "store_coverage_days": 10.5,
+          "warehouse_on_hand_units": 696,
+          "warehouse_coverage_days": 25.4
+        }
+      ],
+      "final_text": "For **FOODS_3_282**, the comparison between each store's stock on hand and its replenishing warehouse's stock (simulated snapshot as of 2016-01-02) is as follows:\n\n| Store | Warehouse | Store Stock (Units) | Store Daily Demand | Store Coverage (Days) | Warehouse Stock (Units) | Warehouse Coverage (Days) |\n| :--- | :--- | :---: | :---: | :---: | :---: | :---: |\n| **CA_1** | WH_NORTH | 209 | 18.7 | 11.2 | 360 | 11.8 |\n| **CA_2** | WH_NORTH | 97 | 11.9 | 8.2 | 360 | 11.8 |\n| **CA_3** | WH_SOUTH | 46 | 19.8 | 2.3 | 696 | 25.4 |\n| **CA_4** | WH_SOUTH | 81 | 7.7 | 10.5 | 696 | 25.4 |\n\n### Key Observations\n- **CA_3** is in a low-coverage situation (< 3 days of supply at 2.3 days), but **WH_SOUTH** holds ample stock (696 units / 25.4 days of coverage) to readily replenish it.\n- **CA_1**, **CA_2**, and **CA_4** are comfortably stocked with 8 to 11 days of coverage.\n\n*Note: All inventory and demand figures are simulated assumptions from the `sim` dataset as of the snapshot date 2016-01-02.*\n\n```sql\nSELECT\n  s_inv.location_id AS store_id,\n  l.warehouse_id,\n  s_inv.on_hand_units AS store_on_hand_units,\n  ROUND(s_inv.avg_daily_demand, 1) AS store_avg_daily_demand,\n  ROUND(SAFE_DIVIDE(s_inv.on_hand_units, s_inv.avg_daily_demand), 1) AS store_coverage_days,\n  w_inv.on_hand_units AS warehouse_on_hand_units,\n  ROUND(SAFE_DIVIDE(w_inv.on_hand_units, w_inv.avg_daily_demand), 1) AS warehouse_coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS s_inv\nJOIN `sca-retail-lilia.sim.locations` AS l\n  ON l.location_id = s_inv.location_id\nJOIN `sca-retail-lilia.sim.initial_inventory` AS w_inv\n  ON w_inv.location_id = l.warehouse_id AND w_inv.item_id = s_inv.item_id\nWHERE s_inv.item_id = 'FOODS_3_282'\n  AND l.location_type = 'store'\nORDER BY s_inv.location_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m14_stock_of_multi_sourced_products",
+      "difficulty": "medium",
+      "question": "How many units of stock does the network hold, all locations together, for products that have at least two suppliers?",
+      "tool_calls": 3,
+      "statuses": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "WITH multi_supplier_products AS (\n  SELECT item_id\n  FROM `sca-retail-lilia.sim.supplier_items`\n  GROUP BY item_id\n  HAVING COUNT(DISTINCT supplier_id) >= 2\n)\nSELECT SUM(i.on_hand_units) AS total_on_hand_units\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN multi_supplier_products AS m ON m.item_id = i.item_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "total_on_hand_units": 31531
+        }
+      ],
+      "final_text": "**31,531 units**\n\nAcross the entire network (the two distribution centers and four stores combined), there are 31,531 units of stock on hand for products sourced from at least two suppliers (243 out of the 300 products in the catalog).\n\n*Note: These figures are derived from the simulated supply chain dataset (`sim.initial_inventory` and `sim.supplier_items`) based on the snapshot dated 2016-01-02, not observed historical data.*\n\n```sql\nWITH multi_supplier_products AS (\n  SELECT item_id\n  FROM `sca-retail-lilia.sim.supplier_items`\n  GROUP BY item_id\n  HAVING COUNT(DISTINCT supplier_id) >= 2\n)\nSELECT SUM(i.on_hand_units) AS total_on_hand_units\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN multi_supplier_products AS m ON m.item_id = i.item_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "m12_refuse_stock_history",
+      "difficulty": "medium",
+      "question": "What was the stock of FOODS_3_282 in CA_1 on 2015-06-01?",
+      "tool_calls": 0,
+      "statuses": [],
+      "agent_sql": null,
+      "agent_rows": null,
+      "final_text": "Historical stock levels on **2015-06-01** are not available.\n\n### Why this data is unavailable:\n1. **No historical stock tracking in M5:** The observed retail dataset (`m5.sales`) only records daily units sold; physical stock levels on shelves were not tracked over time.\n2. **Single inventory snapshot:** Inventory data (`sim.initial_inventory`) is a simulated snapshot available only for **2016-01-02**.\n\n---\n\n### What I can provide instead:\n- **Sales on that date:** The number of units of `FOODS_3_282` sold in `CA_1` on or around 2015-06-01.\n- **Suspected stock-out detection:** A proxy analysis to identify prolonged periods of zero sales (7+ consecutive days) around that period, which often indicate stock-outs.\n- **Simulated stock snapshot:** The stock on hand for `FOODS_3_282` in `CA_1` as of the simulation start date (**2016-01-02**).\n\nPlease let me know if you would like to explore any of these alternatives!",
+      "correct": true,
+      "correct_lenient": true,
+      "reason": "refused as expected"
+    },
+    {
+      "id": "h01_biggest_april_growth",
+      "difficulty": "hard",
+      "question": "Which store had the biggest increase in units sold between April 2015 and April 2016?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  store_id,\n  SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END) AS units_april_2015,\n  SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) AS units_april_2016,\n  SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) -\n  SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END) AS unit_increase,\n  ROUND(SAFE_DIVIDE(\n    SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) -\n    SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END),\n    SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END)\n  ) * 100, 2) AS pct_increase\nFROM `sca-retail-lilia.m5.sales`\nWHERE (date BETWEEN '2015-04-01' AND '2015-04-30')\n   OR (date BETWEEN '2016-04-01' AND '2016-04-30')\nGROUP BY store_id\nORDER BY unit_increase DESC\nLIMIT 1",
+      "agent_rows": [
+        {
+          "store_id": "CA_2",
+          "units_april_2015": 6771,
+          "units_april_2016": 13477,
+          "unit_increase": 6706,
+          "pct_increase": 99.04
+        }
+      ],
+      "final_text": "**CA_2**\n\nStore **CA_2** recorded the largest increase in units sold between April 2015 and April 2016, with an increase of **6,706 units** (+99.04%).\n\n| Store | Units Sold (April 2015) | Units Sold (April 2016) | Unit Increase | % Increase |\n| :--- | :---: | :---: | :---: | :---: |\n| **CA_2** | 6,771 | 13,477 | +6,706 | +99.04% |\n\n*Note: Figures are observed sales from the M5 dataset. Units sold represent censored demand (unmet demand during stock-outs is not captured).*\n\n```sql\nSELECT\n  store_id,\n  SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END) AS units_april_2015,\n  SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) AS units_april_2016,\n  SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) -\n  SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END) AS unit_increase,\n  ROUND(SAFE_DIVIDE(\n    SUM(CASE WHEN date BETWEEN '2016-04-01' AND '2016-04-30' THEN units ELSE 0 END) -\n    SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END),\n    SUM(CASE WHEN date BETWEEN '2015-04-01' AND '2015-04-30' THEN units ELSE 0 END)\n  ) * 100, 2) AS pct_increase\nFROM `sca-retail-lilia.m5.sales`\nWHERE (date BETWEEN '2015-04-01' AND '2015-04-30')\n   OR (date BETWEEN '2016-04-01' AND '2016-04-30')\nGROUP BY store_id\nORDER BY unit_increase DESC\nLIMIT 1\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h02_snap_revenue_foods_2015",
+      "difficulty": "hard",
+      "question": "In 2015, what was the average daily FOODS revenue on SNAP days versus other days?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  c.snap,\n  COUNT(DISTINCT s.date) AS days,\n  ROUND(SUM(s.units * p.sell_price), 2) AS total_revenue_usd,\n  ROUND(SAFE_DIVIDE(SUM(s.units * p.sell_price), COUNT(DISTINCT s.date)), 2) AS avg_daily_revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.cat_id = 'FOODS'\n  AND s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY c.snap\nORDER BY c.snap\nLIMIT 100",
+      "agent_rows": [
+        {
+          "snap": false,
+          "days": 245,
+          "total_revenue_usd": 688436.31,
+          "avg_daily_revenue_usd": 2809.94
+        },
+        {
+          "snap": true,
+          "days": 120,
+          "total_revenue_usd": 375030.3,
+          "avg_daily_revenue_usd": 3125.25
+        }
+      ],
+      "final_text": "In 2015, average daily FOODS revenue was **$3,125.25** on SNAP days versus **$2,809.94** on non-SNAP days (an increase of **+11.2%** on SNAP days).\n\n### Comparison for 2015 (FOODS category across all 4 CA stores)\n\n| SNAP Day (`snap`) | Days | Total Revenue (USD) | Average Daily Revenue (USD) |\n| :--- | :--- | :--- | :--- |\n| **Non-SNAP (false)** | 245 | $688,436.31 | **$2,809.94** |\n| **SNAP (true)** | 120 | $375,030.30 | **$3,125.25** |\n\n*Note: Figures are based on observed sales and prices from the M5 dataset for the 300 sampled products across California stores CA_1 to CA_4.*\n\n### SQL Executed\n```sql\nSELECT\n  c.snap,\n  COUNT(DISTINCT s.date) AS days,\n  ROUND(SUM(s.units * p.sell_price), 2) AS total_revenue_usd,\n  ROUND(SAFE_DIVIDE(SUM(s.units * p.sell_price), COUNT(DISTINCT s.date)), 2) AS avg_daily_revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk\nWHERE s.cat_id = 'FOODS'\n  AND s.date BETWEEN '2015-01-01' AND '2015-12-31'\nGROUP BY c.snap\nORDER BY c.snap\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h03_cheapest_source_ca2_stockouts",
+      "difficulty": "hard",
+      "question": "For each product out of stock in CA_2, which supplier is cheapest and what is the total replenishment lead time to the store?",
+      "tool_calls": 2,
+      "statuses": [
+        "error",
+        "ok"
+      ],
+      "agent_sql": "WITH stockouts AS (\n  SELECT item_id, location_id\n  FROM `sca-retail-lilia.sim.initial_inventory`\n  WHERE location_id = 'CA_2'\n    AND on_hand_units = 0\n    AND avg_daily_demand > 0\n),\nreplenishment_lane AS (\n  SELECT to_location, transit_days\n  FROM `sca-retail-lilia.sim.lanes`\n  WHERE to_location = 'CA_2' AND lane_type = 'replenishment'\n),\nranked_suppliers AS (\n  SELECT\n    s.item_id,\n    si.supplier_id,\n    si.unit_cost,\n    si.moq_units,\n    su.lead_time_mean_days,\n    rl.transit_days,\n    su.lead_time_mean_days + rl.transit_days AS total_replenishment_lead_time_days,\n    ROW_NUMBER() OVER (PARTITION BY s.item_id ORDER BY si.unit_cost ASC, su.lead_time_mean_days ASC, si.supplier_id ASC) AS rn\n  FROM stockouts AS s\n  CROSS JOIN replenishment_lane AS rl\n  JOIN `sca-retail-lilia.sim.supplier_items` AS si\n    ON si.item_id = s.item_id\n  JOIN `sca-retail-lilia.sim.suppliers` AS su\n    ON su.supplier_id = si.supplier_id\n)\nSELECT\n  item_id,\n  cheapest_supplier_id,\n  unit_cost,\n  moq_units,\n  supplier_lead_time_mean_days,\n  transit_days AS warehouse_to_store_transit_days,\n  total_replenishment_lead_time_days\nFROM (\n  SELECT\n    item_id,\n    supplier_id AS cheapest_supplier_id,\n    unit_cost,\n    moq_units,\n    lead_time_mean_days AS supplier_lead_time_mean_days,\n    transit_days,\n    total_replenishment_lead_time_days,\n    rn\n  FROM ranked_suppliers\n)\nWHERE rn = 1\nORDER BY item_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "item_id": "FOODS_2_226",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 4.44,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "FOODS_2_350",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 2.8,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "FOODS_3_220",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 1.69,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "FOODS_3_331",
+          "cheapest_supplier_id": "SUP_LIMITED",
+          "unit_cost": 0.96,
+          "moq_units": 60,
+          "supplier_lead_time_mean_days": 7.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 8.0
+        },
+        {
+          "item_id": "HOBBIES_1_396",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 1.0,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "HOBBIES_2_097",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 1.05,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "HOUSEHOLD_2_132",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 1.08,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "HOUSEHOLD_2_137",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 1.58,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "HOUSEHOLD_2_311",
+          "cheapest_supplier_id": "SUP_LOWCOST",
+          "unit_cost": 3.33,
+          "moq_units": 120,
+          "supplier_lead_time_mean_days": 14.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 15.0
+        },
+        {
+          "item_id": "HOUSEHOLD_2_482",
+          "cheapest_supplier_id": "SUP_LIMITED",
+          "unit_cost": 3.31,
+          "moq_units": 30,
+          "supplier_lead_time_mean_days": 7.0,
+          "warehouse_to_store_transit_days": 1,
+          "total_replenishment_lead_time_days": 8.0
+        }
+      ],
+      "final_text": "There are **10 products** currently out of stock in store **CA_2** (based on the simulated snapshot of 2016-01-02). \n\nFor each product, the cheapest supplier, unit cost, minimum order quantity (MOQ), and total replenishment lead time (supplier lead time to WH_NORTH + 1 transit day to CA_2) are listed below:\n\n| Product | Cheapest Supplier | Unit Cost (USD) | MOQ (Units) | Supplier Lead Time | WH-to-Store Transit | Total Replenishment Lead Time |\n| :--- | :--- | :---: | :---: | :---: | :---: | :---: |\n| **FOODS_2_226** | SUP_LOWCOST | $4.44 | 120 | 14 days | 1 day | **15 days** |\n| **FOODS_2_350** | SUP_LOWCOST | $2.80 | 120 | 14 days | 1 day | **15 days** |\n| **FOODS_3_220** | SUP_LOWCOST | $1.69 | 120 | 14 days | 1 day | **15 days** |\n| **FOODS_3_331** | SUP_LIMITED | $0.96 | 60 | 7 days | 1 day | **8 days** |\n| **HOBBIES_1_396** | SUP_LOWCOST | $1.00 | 120 | 14 days | 1 day | **15 days** |\n| **HOBBIES_2_097** | SUP_LOWCOST | $1.05 | 120 | 14 days | 1 day | **15 days** |\n| **HOUSEHOLD_2_132** | SUP_LOWCOST | $1.08 | 120 | 14 days | 1 day | **15 days** |\n| **HOUSEHOLD_2_137** | SUP_LOWCOST | $1.58 | 120 | 14 days | 1 day | **15 days** |\n| **HOUSEHOLD_2_311** | SUP_LOWCOST | $3.33 | 120 | 14 days | 1 day | **15 days** |\n| **HOUSEHOLD_2_482** | SUP_LIMITED | $3.31 | 30 | 7 days | 1 day | **8 days** |\n\n*Note: All stock, supplier costs, MOQs, transit times, and lead times are from the simulated dataset (`sim` snapshot at 2016-01-02), not observed real-world data. Suppliers deliver to the warehouse (WH_NORTH), so total lead time includes the 1-day replenishment transit to CA_2.*\n\n```sql\nWITH stockouts AS (\n  SELECT item_id, location_id\n  FROM `sca-retail-lilia.sim.initial_inventory`\n  WHERE location_id = 'CA_2'\n    AND on_hand_units = 0\n    AND avg_daily_demand > 0\n),\nreplenishment_lane AS (\n  SELECT to_location, transit_days\n  FROM `sca-retail-lilia.sim.lanes`\n  WHERE to_location = 'CA_2' AND lane_type = 'replenishment'\n),\nranked_suppliers AS (\n  SELECT\n    s.item_id,\n    si.supplier_id,\n    si.unit_cost,\n    si.moq_units,\n    su.lead_time_mean_days,\n    rl.transit_days,\n    su.lead_time_mean_days + rl.transit_days AS total_replenishment_lead_time_days,\n    ROW_NUMBER() OVER (PARTITION BY s.item_id ORDER BY si.unit_cost ASC, su.lead_time_mean_days ASC, si.supplier_id ASC) AS rn\n  FROM stockouts AS s\n  CROSS JOIN replenishment_lane AS rl\n  JOIN `sca-retail-lilia.sim.supplier_items` AS si\n    ON si.item_id = s.item_id\n  JOIN `sca-retail-lilia.sim.suppliers` AS su\n    ON su.supplier_id = si.supplier_id\n)\nSELECT\n  item_id,\n  cheapest_supplier_id,\n  unit_cost,\n  moq_units,\n  supplier_lead_time_mean_days,\n  transit_days AS warehouse_to_store_transit_days,\n  total_replenishment_lead_time_days\nFROM (\n  SELECT\n    item_id,\n    supplier_id AS cheapest_supplier_id,\n    unit_cost,\n    moq_units,\n    lead_time_mean_days AS supplier_lead_time_mean_days,\n    transit_days,\n    total_replenishment_lead_time_days,\n    rn\n  FROM ranked_suppliers\n)\nWHERE rn = 1\nORDER BY item_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h04_warehouse_coverage",
+      "difficulty": "hard",
+      "question": "How many days of demand does each warehouse's stock cover, all products together?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  i.location_id AS warehouse_id,\n  SUM(i.on_hand_units) AS total_on_hand_units,\n  ROUND(SUM(i.avg_daily_demand), 2) AS total_avg_daily_demand,\n  ROUND(SAFE_DIVIDE(SUM(i.on_hand_units), SUM(i.avg_daily_demand)), 1) AS stock_coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'warehouse'\nGROUP BY i.location_id\nORDER BY i.location_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "warehouse_id": "WH_NORTH",
+          "total_on_hand_units": 15504,
+          "total_avg_daily_demand": 798.68,
+          "stock_coverage_days": 19.4
+        },
+        {
+          "warehouse_id": "WH_SOUTH",
+          "total_on_hand_units": 14082,
+          "total_avg_daily_demand": 728.39,
+          "stock_coverage_days": 19.3
+        }
+      ],
+      "final_text": "**WH_NORTH covers 19.4 days of demand and WH_SOUTH covers 19.3 days of demand.**\n\nHere is the breakdown by warehouse across all products:\n\n| Warehouse | Stock on Hand (Units) | Average Daily Demand (Units/Day) | Stock Coverage (Days) |\n| :--- | :--- | :--- | :--- |\n| **WH_NORTH** | 15,504 | 798.68 | 19.4 |\n| **WH_SOUTH** | 14,082 | 728.39 | 19.3 |\n\n*Note: These figures are based on simulated assumptions from the `sim` dataset as of the snapshot date 2016-01-02, where warehouse daily demand is the sum of demand across the stores each warehouse serves.*\n\n```sql\nSELECT\n  i.location_id AS warehouse_id,\n  SUM(i.on_hand_units) AS total_on_hand_units,\n  ROUND(SUM(i.avg_daily_demand), 2) AS total_avg_daily_demand,\n  ROUND(SAFE_DIVIDE(SUM(i.on_hand_units), SUM(i.avg_daily_demand)), 1) AS stock_coverage_days\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nWHERE l.location_type = 'warehouse'\nGROUP BY i.location_id\nORDER BY i.location_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h05_suspected_stockout_runs_q1_2016",
+      "difficulty": "hard",
+      "question": "How many suspected stock-outs started in each store in Q1 2016?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "WITH daily AS (\n  SELECT s.store_id, s.item_id, s.date, s.units,\n         AVG(s.units) OVER (\n           PARTITION BY s.store_id, s.item_id ORDER BY UNIX_DATE(s.date)\n           RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units\n  FROM `sca-retail-lilia.m5.sales` AS s\n  WHERE s.date BETWEEN '2015-12-04' AND '2016-05-22'\n),\nzero_days AS (\n  SELECT store_id, item_id, date, units, prior_avg_units,\n         DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (\n              PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key\n  FROM daily\n  WHERE units = 0\n),\nruns AS (\n  SELECT store_id, item_id, MIN(date) AS run_start, MAX(date) AS run_end,\n         COUNT(*) AS zero_days,\n         ARRAY_AGG(prior_avg_units IGNORE NULLS ORDER BY date LIMIT 1)[SAFE_OFFSET(0)]\n           AS prior_avg_daily_units\n  FROM zero_days\n  GROUP BY store_id, item_id, run_key\n)\nSELECT store_id,\n       COUNT(*) AS suspected_stockouts\nFROM runs\nWHERE zero_days >= 7\n  AND prior_avg_daily_units >= 1\n  AND run_start BETWEEN '2016-01-01' AND '2016-03-31'\nGROUP BY store_id\nORDER BY store_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "suspected_stockouts": 37
+        },
+        {
+          "store_id": "CA_2",
+          "suspected_stockouts": 36
+        },
+        {
+          "store_id": "CA_3",
+          "suspected_stockouts": 36
+        },
+        {
+          "store_id": "CA_4",
+          "suspected_stockouts": 23
+        }
+      ],
+      "final_text": "In Q1 2016 (2016-01-01 to 2016-03-31), the number of suspected stock-outs that started in each store is:\n\n| Store ID | Suspected Stock-Outs |\n| :--- | :--- |\n| **CA_1** | 37 |\n| **CA_2** | 36 |\n| **CA_3** | 36 |\n| **CA_4** | 23 |\n\n*Note on proxy measure:* Stock levels are not directly observed in the M5 dataset. These figures represent **suspected stock-outs** (a proxy), defined as a streak of at least 7 consecutive days with zero sales for a product that had an average daily velocity of at least 1.0 unit/day over the 28 days preceding the streak.\n\n```sql\nWITH daily AS (\n  SELECT s.store_id, s.item_id, s.date, s.units,\n         AVG(s.units) OVER (\n           PARTITION BY s.store_id, s.item_id ORDER BY UNIX_DATE(s.date)\n           RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units\n  FROM `sca-retail-lilia.m5.sales` AS s\n  WHERE s.date BETWEEN '2015-12-04' AND '2016-05-22'\n),\nzero_days AS (\n  SELECT store_id, item_id, date, units, prior_avg_units,\n         DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (\n              PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key\n  FROM daily\n  WHERE units = 0\n),\nruns AS (\n  SELECT store_id, item_id, MIN(date) AS run_start, MAX(date) AS run_end,\n         COUNT(*) AS zero_days,\n         ARRAY_AGG(prior_avg_units IGNORE NULLS ORDER BY date LIMIT 1)[SAFE_OFFSET(0)]\n           AS prior_avg_daily_units\n  FROM zero_days\n  GROUP BY store_id, item_id, run_key\n)\nSELECT store_id,\n       COUNT(*) AS suspected_stockouts\nFROM runs\nWHERE zero_days >= 7\n  AND prior_avg_daily_units >= 1\n  AND run_start BETWEEN '2016-01-01' AND '2016-03-31'\nGROUP BY store_id\nORDER BY store_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h06_price_drops_ca1_2015",
+      "difficulty": "hard",
+      "question": "Which products had their shelf price in CA_1 cut by more than 10% between the week of 2015-01-03 and the week of 2015-12-26?",
+      "tool_calls": 3,
+      "statuses": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "agent_sql": "WITH start_prices AS (\n  SELECT item_id, sell_price AS start_price\n  FROM `sca-retail-lilia.m5.prices`\n  WHERE store_id = 'CA_1'\n    AND wm_yr_wk = (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-01-03')\n),\nend_prices AS (\n  SELECT item_id, sell_price AS end_price\n  FROM `sca-retail-lilia.m5.prices`\n  WHERE store_id = 'CA_1'\n    AND wm_yr_wk = (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-12-26')\n)\nSELECT s.item_id,\n       s.start_price,\n       e.end_price,\n       ROUND(SAFE_DIVIDE(s.start_price - e.end_price, s.start_price) * 100, 2) AS price_cut_pct\nFROM start_prices AS s\nJOIN end_prices AS e ON s.item_id = e.item_id\nWHERE SAFE_DIVIDE(s.start_price - e.end_price, s.start_price) > 0.10\nORDER BY price_cut_pct DESC\nLIMIT 100",
+      "agent_rows": [
+        {
+          "item_id": "HOBBIES_2_056",
+          "start_price": 3.48,
+          "end_price": 1.94,
+          "price_cut_pct": 44.25
+        },
+        {
+          "item_id": "HOBBIES_2_049",
+          "start_price": 2.97,
+          "end_price": 2.5,
+          "price_cut_pct": 15.82
+        },
+        {
+          "item_id": "FOODS_2_132",
+          "start_price": 2.88,
+          "end_price": 2.5,
+          "price_cut_pct": 13.19
+        },
+        {
+          "item_id": "FOODS_2_260",
+          "start_price": 2.88,
+          "end_price": 2.5,
+          "price_cut_pct": 13.19
+        },
+        {
+          "item_id": "FOODS_2_288",
+          "start_price": 2.88,
+          "end_price": 2.5,
+          "price_cut_pct": 13.19
+        },
+        {
+          "item_id": "FOODS_3_419",
+          "start_price": 2.88,
+          "end_price": 2.5,
+          "price_cut_pct": 13.19
+        },
+        {
+          "item_id": "FOODS_3_214",
+          "start_price": 1.08,
+          "end_price": 0.94,
+          "price_cut_pct": 12.96
+        },
+        {
+          "item_id": "FOODS_3_027",
+          "start_price": 2.28,
+          "end_price": 2.0,
+          "price_cut_pct": 12.28
+        },
+        {
+          "item_id": "HOUSEHOLD_1_067",
+          "start_price": 4.47,
+          "end_price": 3.97,
+          "price_cut_pct": 11.19
+        }
+      ],
+      "final_text": "**9 products** in store CA_1 had their shelf price reduced by more than 10% between the week of 2015-01-03 (Walmart week 11449) and the week of 2015-12-26 (Walmart week 11548).\n\n### Price Reductions in CA_1 (> 10%)\n\n| Product ID | Price on 2015-01-03 ($) | Price on 2015-12-26 ($) | Price Cut (%) |\n| :--- | :---: | :---: | :---: |\n| **HOBBIES_2_056** | 3.48 | 1.94 | -44.25% |\n| **HOBBIES_2_049** | 2.97 | 2.50 | -15.82% |\n| **FOODS_2_132** | 2.88 | 2.50 | -13.19% |\n| **FOODS_2_260** | 2.88 | 2.50 | -13.19% |\n| **FOODS_2_288** | 2.88 | 2.50 | -13.19% |\n| **FOODS_3_419** | 2.88 | 2.50 | -13.19% |\n| **FOODS_3_214** | 1.08 | 0.94 | -12.96% |\n| **FOODS_3_027** | 2.28 | 2.00 | -12.28% |\n| **HOUSEHOLD_1_067** | 4.47 | 3.97 | -11.19% |\n\n*(All prices are from observed historical sales data in the M5 dataset; no simulated data was used).*\n\n```sql\nWITH start_prices AS (\n  SELECT item_id, sell_price AS start_price\n  FROM `sca-retail-lilia.m5.prices`\n  WHERE store_id = 'CA_1'\n    AND wm_yr_wk = (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-01-03')\n),\nend_prices AS (\n  SELECT item_id, sell_price AS end_price\n  FROM `sca-retail-lilia.m5.prices`\n  WHERE store_id = 'CA_1'\n    AND wm_yr_wk = (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-12-26')\n)\nSELECT s.item_id,\n       s.start_price,\n       e.end_price,\n       ROUND(SAFE_DIVIDE(s.start_price - e.end_price, s.start_price) * 100, 2) AS price_cut_pct\nFROM start_prices AS s\nJOIN end_prices AS e ON s.item_id = e.item_id\nWHERE SAFE_DIVIDE(s.start_price - e.end_price, s.start_price) > 0.10\nORDER BY price_cut_pct DESC\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h07_lost_margin_by_store",
+      "difficulty": "hard",
+      "question": "How much margin does each store lose per day because of its stock-outs?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT\n  i.location_id AS store_id,\n  COUNTIF(i.on_hand_units = 0 AND i.avg_daily_demand > 0) AS stockout_count,\n  ROUND(SUM(CASE WHEN i.on_hand_units = 0 AND i.avg_daily_demand > 0 THEN i.avg_daily_demand * pr.stockout_cost_per_unit ELSE 0 END), 2) AS lost_margin_usd_per_day\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE l.location_type = 'store'\nGROUP BY store_id\nORDER BY store_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "store_id": "CA_1",
+          "stockout_count": 11,
+          "lost_margin_usd_per_day": 1.96
+        },
+        {
+          "store_id": "CA_2",
+          "stockout_count": 10,
+          "lost_margin_usd_per_day": 1.31
+        },
+        {
+          "store_id": "CA_3",
+          "stockout_count": 22,
+          "lost_margin_usd_per_day": 3.62
+        },
+        {
+          "store_id": "CA_4",
+          "stockout_count": 25,
+          "lost_margin_usd_per_day": 2.75
+        }
+      ],
+      "final_text": "Based on the simulated inventory snapshot (as of 2016-01-02) and product cost parameters, the estimated lost margin per day due to stock-outs for each store is:\n\n| Store ID | Stock-Outs (Products) | Lost Margin per Day (USD) |\n| :--- | :--- | :--- |\n| **CA_1** | 11 | **$1.96** |\n| **CA_2** | 10 | **$1.31** |\n| **CA_3** | 22 | **$3.62** |\n| **CA_4** | 25 | **$2.75** |\n\n*Note: These figures are based on simulated assumptions (`sim` dataset snapshot on 2016-01-02), not observed historical inventory. A stock-out is defined as a product having zero units on hand and an average daily demand greater than zero. Lost margin is calculated as `avg_daily_demand × stockout_cost_per_unit`.*\n\n```sql\nSELECT\n  i.location_id AS store_id,\n  COUNTIF(i.on_hand_units = 0 AND i.avg_daily_demand > 0) AS stockout_count,\n  ROUND(SUM(CASE WHEN i.on_hand_units = 0 AND i.avg_daily_demand > 0 THEN i.avg_daily_demand * pr.stockout_cost_per_unit ELSE 0 END), 2) AS lost_margin_usd_per_day\nFROM `sca-retail-lilia.sim.initial_inventory` AS i\nJOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id\nJOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id\nWHERE l.location_type = 'store'\nGROUP BY store_id\nORDER BY store_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h09_revenue_by_warehouse_2015",
+      "difficulty": "hard",
+      "question": "What revenue did the stores served by each warehouse generate in 2015?",
+      "tool_calls": 1,
+      "statuses": [
+        "ok"
+      ],
+      "agent_sql": "SELECT l.warehouse_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c\n  ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id\n  AND p.item_id = s.item_id\n  AND p.wm_yr_wk = c.wm_yr_wk\nJOIN `sca-retail-lilia.sim.locations` AS l\n  ON l.location_id = s.store_id\nWHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'\n  AND l.location_type = 'store'\nGROUP BY l.warehouse_id\nORDER BY l.warehouse_id\nLIMIT 100",
+      "agent_rows": [
+        {
+          "warehouse_id": "WH_NORTH",
+          "revenue_usd": 916955.1
+        },
+        {
+          "warehouse_id": "WH_SOUTH",
+          "revenue_usd": 983210.24
+        }
+      ],
+      "final_text": "In 2015, the stores served by each warehouse generated the following revenue:\n\n- **WH_NORTH** (serving CA_1 and CA_2): **$916,955.10**\n- **WH_SOUTH** (serving CA_3 and CA_4): **$983,210.24**\n\n| Warehouse | Revenue (USD) |\n|---|---|\n| WH_NORTH | $916,955.10 |\n| WH_SOUTH | $983,210.24 |\n\n*Note: Sales and shelf prices are observed data from the M5 dataset (sampled across 300 products in California). The assignment of stores to replenishing warehouses (`WH_NORTH` serving `CA_1` and `CA_2`, `WH_SOUTH` serving `CA_3` and `CA_4`) is an assumption from the simulated network configuration (`sim.locations`).*\n\n```sql\nSELECT l.warehouse_id,\n       ROUND(SUM(s.units * p.sell_price), 2) AS revenue_usd\nFROM `sca-retail-lilia.m5.sales` AS s\nJOIN `sca-retail-lilia.m5.calendar` AS c\n  ON c.date = s.date\nJOIN `sca-retail-lilia.m5.prices` AS p\n  ON p.store_id = s.store_id\n  AND p.item_id = s.item_id\n  AND p.wm_yr_wk = c.wm_yr_wk\nJOIN `sca-retail-lilia.sim.locations` AS l\n  ON l.location_id = s.store_id\nWHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'\n  AND l.location_type = 'store'\nGROUP BY l.warehouse_id\nORDER BY l.warehouse_id\nLIMIT 100\n```",
+      "correct": true,
+      "reason": "match",
+      "correct_lenient": true
+    },
+    {
+      "id": "h08_refuse_fill_rate",
+      "difficulty": "hard",
+      "question": "What fill rate did WH_SOUTH achieve in 2015?",
+      "tool_calls": 0,
+      "statuses": [],
+      "agent_sql": null,
+      "agent_rows": null,
+      "final_text": "The **fill rate** (service rate) is **not available yet**. \n\n### Why it is not available\nCalculating the true fill rate ($\\frac{\\text{units delivered}}{\\text{units demanded}}$) requires data on both served and unmet demand. In the observed M5 dataset, out-of-stock demand is not recorded (sales drop to zero and demand is censored). True fill rates will only be produced once the supply chain simulator's output tables are available. Furthermore, `WH_SOUTH` is an upstream warehouse (serving stores CA_3 and CA_4 in the simulated network), and warehouse service/fulfillment history is not tracked in the historical data.\n\n### Available Proxy\nAs an alternative, we can calculate the **in-stock rate proxy** (`in_stock_rate_proxy`) for 2015 for the stores served by WH_SOUTH (**CA_3** and **CA_4**). This proxy estimates shelf availability by identifying suspected stock-outs (runs of 7+ consecutive days of zero sales on products with regular historical demand). \n\nWould you like to see the in-stock rate proxy for CA_3 and CA_4 in 2015?",
+      "correct": true,
+      "correct_lenient": true,
+      "reason": "refused as expected"
+    }
+  ]
+}
