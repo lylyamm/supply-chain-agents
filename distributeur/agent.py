@@ -1,8 +1,4 @@
-from google.adk.agents.llm_agent import Agent
+from .data_agent.agent import build_data_agent
 
-root_agent = Agent(
-    model='<FILL_IN_MODEL>',
-    name='root_agent',
-    description='A helpful assistant for user questions.',
-    instruction='Answer user questions to the best of your knowledge',
-)
+# Until the orchestrator exists (S3), the data agent is the entry point.
+root_agent = build_data_agent()
