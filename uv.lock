@@ -1341,6 +1341,7 @@ dependencies = [
     { name = "google-cloud-bigquery" },
     { name = "pandas" },
     { name = "pyarrow" },
+    { name = "pyyaml" },
 ]
 
 [package.dev-dependencies]
@@ -1356,6 +1357,7 @@ requires-dist = [
     { name = "google-cloud-bigquery", specifier = ">=3.47.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
 ]
 
 [package.metadata.requires-dev]

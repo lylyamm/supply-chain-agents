@@ -1,0 +1,370 @@
+# Few-shot examples for the NL2SQL data agent: question -> SQL.
+#
+# Every term listed under `terms` must be defined in semantic_layer.yaml (checked by
+# tests/test_semantic_layer.py). Every SQL statement is dry-run and executed against
+# BigQuery by distributeur/semantic/validate.py.
+#
+# These examples teach the agent; they must not be reused as evaluation questions (evals/).
+#
+# `version` must equal the version of semantic_layer.yaml (checked by the tests).
+
+version: 1
+
+examples:
+  - id: units_by_store_april_2016
+    question: How many units did each store sell in April 2016?
+    terms: [units_sold]
+    tables: [m5.sales]
+    sql: |
+      SELECT s.store_id, SUM(s.units) AS units_sold
+      FROM `sca-retail-lilia.m5.sales` AS s
+      WHERE s.date BETWEEN '2016-04-01' AND '2016-04-30'
+      GROUP BY s.store_id
+      ORDER BY s.store_id
+
+  - id: top_sellers_ca3_recent
+    question: What are the 10 best sellers in CA_3 recently?
+    terms: [best_seller, last_28_days, units_sold]
+    tables: [m5.sales]
+    sql: |
+      SELECT s.item_id, SUM(s.units) AS units_sold
+      FROM `sca-retail-lilia.m5.sales` AS s
+      WHERE s.store_id = 'CA_3'
+        AND s.date BETWEEN '2016-04-25' AND '2016-05-22'
+      GROUP BY s.item_id
+      ORDER BY units_sold DESC
+      LIMIT 10
+    answer_notes: State the window used (last 28 days of history, 2016-04-25 to 2016-05-22).
+
+  - id: weekly_revenue_by_category_q1_2016
+    question: What was the weekly revenue by category in Q1 2016?
+    terms: [revenue, walmart_week]
+    tables: [m5.sales, m5.calendar, m5.prices]
+    sql: |
+      SELECT c.wm_yr_wk, MIN(c.date) AS week_first_day, s.cat_id,
+             ROUND(SUM(s.units * p.sell_price), 2) AS revenue_usd
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.m5.prices` AS p
+        ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
+      WHERE s.date BETWEEN '2016-01-01' AND '2016-03-31'
+      GROUP BY c.wm_yr_wk, s.cat_id
+      ORDER BY c.wm_yr_wk, s.cat_id
+    answer_notes: Walmart weeks run Saturday to Friday, so the first and last weeks of the quarter are partial.
+
+  - id: avg_price_by_department_last_week
+    question: What is the average shelf price per department in the last week of history?
+    terms: [sell_price, walmart_week]
+    tables: [m5.prices, m5.calendar]
+    sql: |
+      SELECT REGEXP_EXTRACT(p.item_id, r'^([A-Z]+_[0-9]+)') AS dept_id,
+             ROUND(AVG(p.sell_price), 2) AS avg_sell_price_usd,
+             COUNT(*) AS store_product_prices
+      FROM `sca-retail-lilia.m5.prices` AS p
+      WHERE p.wm_yr_wk = (
+        SELECT c.wm_yr_wk FROM `sca-retail-lilia.m5.calendar` AS c WHERE c.date = '2016-05-22'
+      )
+      GROUP BY dept_id
+      ORDER BY dept_id
+
+  - id: snap_effect_foods_ca1_2015
+    question: Do SNAP days lift FOODS sales in CA_1? Compare over 2015.
+    terms: [snap_day, units_sold]
+    tables: [m5.sales, m5.calendar]
+    sql: |
+      SELECT c.snap,
+             COUNT(DISTINCT s.date) AS days,
+             ROUND(SAFE_DIVIDE(SUM(s.units), COUNT(DISTINCT s.date)), 1) AS avg_units_per_day
+      FROM `sca-retail-lilia.m5.sales` AS s
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      WHERE s.store_id = 'CA_1' AND s.cat_id = 'FOODS'
+        AND s.date BETWEEN '2015-01-01' AND '2015-12-31'
+      GROUP BY c.snap
+      ORDER BY c.snap
+
+  - id: event_days_sales_2015
+    question: Which special events of 2015 had the highest sales, compared with an average day?
+    terms: [event_day, units_sold]
+    tables: [m5.sales, m5.calendar]
+    sql: |
+      WITH daily AS (
+        SELECT s.date, SUM(s.units) AS units_sold
+        FROM `sca-retail-lilia.m5.sales` AS s
+        WHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'
+        GROUP BY s.date
+      ),
+      avg_day AS (SELECT AVG(units_sold) AS avg_units FROM daily)
+      SELECT d.date, c.event_name_1, c.event_type_1, c.event_name_2, d.units_sold,
+             ROUND(SAFE_DIVIDE(d.units_sold, a.avg_units) - 1, 3) AS lift_vs_avg_day
+      FROM daily AS d
+      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = d.date
+      CROSS JOIN avg_day AS a
+      WHERE c.event_name_1 IS NOT NULL OR c.event_name_2 IS NOT NULL
+      ORDER BY d.units_sold DESC
+      LIMIT 10
+
+  - id: avg_daily_demand_item_store
+    question: What is the average daily demand of FOODS_3_499 in CA_1 over the last 4 weeks?
+    terms: [average_daily_demand, demand, last_28_days]
+    tables: [m5.sales]
+    sql: |
+      SELECT ROUND(SAFE_DIVIDE(SUM(s.units), COUNT(*)), 2) AS avg_daily_demand,
+             COUNT(*) AS days
+      FROM `sca-retail-lilia.m5.sales` AS s
+      WHERE s.store_id = 'CA_1' AND s.item_id = 'FOODS_3_499'
+        AND s.date BETWEEN '2016-04-25' AND '2016-05-22'
+    answer_notes: Units sold understate demand on stock-out days. Say that demand is measured by sales.
+
+  - id: stockouts_by_store_at_start
+    question: How many products are out of stock in each store?
+    terms: [stockout]
+    tables: [sim.initial_inventory, sim.locations]
+    sql: |
+      SELECT i.location_id AS store_id,
+             COUNTIF(i.on_hand_units = 0 AND i.avg_daily_demand > 0) AS stockouts,
+             COUNT(*) AS products
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      WHERE l.location_type = 'store'
+      GROUP BY i.location_id
+      ORDER BY i.location_id
+    answer_notes: Simulated snapshot on 2016-01-02. Products with zero stock and zero demand are not stock-outs.
+
+  - id: lost_margin_stockouts_ca4
+    question: How much margin do we lose per day because of stock-outs in CA_4?
+    terms: [stockout, lost_margin]
+    tables: [sim.initial_inventory, sim.products]
+    sql: |
+      SELECT COUNT(*) AS stockouts,
+             ROUND(SUM(i.avg_daily_demand * pr.stockout_cost_per_unit), 2) AS lost_margin_usd_per_day
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id
+      WHERE i.location_id = 'CA_4'
+        AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+    answer_notes: Simulated costs and stock.
+
+  - id: lowest_coverage_ca4
+    question: Which 20 products have the lowest stock coverage in CA_4?
+    terms: [stock_coverage]
+    tables: [sim.initial_inventory]
+    sql: |
+      SELECT i.item_id, i.on_hand_units, i.avg_daily_demand,
+             ROUND(SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand), 1) AS coverage_days
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      WHERE i.location_id = 'CA_4' AND i.avg_daily_demand > 0
+      ORDER BY coverage_days, i.avg_daily_demand DESC
+      LIMIT 20
+    answer_notes: Simulated snapshot on 2016-01-02. Products without demand are excluded (infinite coverage).
+
+  - id: low_coverage_share_by_store
+    question: What share of products is at risk of stock-out in each store?
+    terms: [low_coverage, stock_coverage]
+    tables: [sim.initial_inventory, sim.locations]
+    sql: |
+      SELECT i.location_id AS store_id,
+             COUNTIF(i.avg_daily_demand > 0
+                     AND SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) < 3) AS low_coverage,
+             COUNTIF(i.avg_daily_demand > 0) AS products_with_demand,
+             ROUND(SAFE_DIVIDE(
+               COUNTIF(i.avg_daily_demand > 0
+                       AND SAFE_DIVIDE(i.on_hand_units, i.avg_daily_demand) < 3),
+               COUNTIF(i.avg_daily_demand > 0)), 3) AS low_coverage_share
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      WHERE l.location_type = 'store'
+      GROUP BY i.location_id
+      ORDER BY i.location_id
+    answer_notes: Low coverage means under 3 days of stock; it includes current stock-outs.
+
+  - id: warehouse_capacity_utilisation
+    question: How full are the warehouses?
+    terms: [capacity_utilisation, stock_on_hand]
+    tables: [sim.locations, sim.initial_inventory]
+    sql: |
+      SELECT l.location_id AS warehouse_id,
+             SUM(i.on_hand_units) AS on_hand_units,
+             l.capacity_units,
+             ROUND(SAFE_DIVIDE(SUM(i.on_hand_units), l.capacity_units), 3) AS capacity_utilisation
+      FROM `sca-retail-lilia.sim.locations` AS l
+      JOIN `sca-retail-lilia.sim.initial_inventory` AS i ON i.location_id = l.location_id
+      WHERE l.location_type = 'warehouse'
+      GROUP BY l.location_id, l.capacity_units
+      ORDER BY l.location_id
+
+  - id: cheapest_supplier_hobbies_1
+    question: Which supplier is the cheapest for each HOBBIES_1 product?
+    terms: [purchase_cost, moq, supplier_lead_time]
+    tables: [sim.supplier_items, sim.products, sim.suppliers]
+    sql: |
+      SELECT si.item_id, si.supplier_id, si.unit_cost, si.moq_units, su.lead_time_mean_days
+      FROM `sca-retail-lilia.sim.supplier_items` AS si
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = si.item_id
+      JOIN `sca-retail-lilia.sim.suppliers` AS su ON su.supplier_id = si.supplier_id
+      WHERE pr.dept_id = 'HOBBIES_1'
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY si.item_id ORDER BY si.unit_cost, si.supplier_id) = 1
+      ORDER BY si.item_id
+      LIMIT 100
+    answer_notes: The cheapest supplier is often the slowest; show lead time and MOQ next to the price.
+
+  - id: sole_sourced_by_supplier
+    question: How many products depend on a single supplier, and which one?
+    terms: [sole_sourced]
+    tables: [sim.supplier_items]
+    sql: |
+      WITH sole AS (
+        SELECT si.item_id, ANY_VALUE(si.supplier_id) AS supplier_id
+        FROM `sca-retail-lilia.sim.supplier_items` AS si
+        GROUP BY si.item_id
+        HAVING COUNT(DISTINCT si.supplier_id) = 1
+      )
+      SELECT supplier_id, COUNT(*) AS sole_sourced_products
+      FROM sole
+      GROUP BY supplier_id
+      ORDER BY sole_sourced_products DESC
+
+  - id: supplier_options_for_ca4_stockouts
+    question: For products out of stock in CA_4, which suppliers can replenish them and how long does it take?
+    terms: [stockout, replenishment_lead_time, purchase_cost, on_time_rate, moq]
+    tables: [sim.initial_inventory, sim.locations, sim.lanes, sim.supplier_items, sim.suppliers]
+    sql: |
+      SELECT i.item_id, si.supplier_id, si.unit_cost, si.moq_units, su.on_time_rate,
+             su.lead_time_mean_days + ln.transit_days AS replenishment_lead_time_days
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      JOIN `sca-retail-lilia.sim.lanes` AS ln
+        ON ln.from_location = l.warehouse_id AND ln.to_location = l.location_id
+      JOIN `sca-retail-lilia.sim.supplier_items` AS si ON si.item_id = i.item_id
+      JOIN `sca-retail-lilia.sim.suppliers` AS su ON su.supplier_id = si.supplier_id
+      WHERE i.location_id = 'CA_4'
+        AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+      ORDER BY i.item_id, replenishment_lead_time_days
+      LIMIT 100
+    answer_notes: Suppliers deliver to the warehouse; the lead time adds the warehouse-to-store transit. Check warehouse stock first (see warehouse_stock_for_ca4_stockouts).
+
+  - id: warehouse_stock_for_ca4_stockouts
+    question: Can the warehouse cover the stock-outs of CA_4 from its own stock?
+    terms: [stockout, stock_on_hand]
+    tables: [sim.initial_inventory, sim.locations, sim.lanes]
+    sql: |
+      SELECT i.item_id, i.avg_daily_demand,
+             w.on_hand_units AS warehouse_on_hand_units,
+             ln.transit_days
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = i.location_id
+      JOIN `sca-retail-lilia.sim.initial_inventory` AS w
+        ON w.location_id = l.warehouse_id AND w.item_id = i.item_id
+      JOIN `sca-retail-lilia.sim.lanes` AS ln
+        ON ln.from_location = l.warehouse_id AND ln.to_location = i.location_id
+      WHERE i.location_id = 'CA_4'
+        AND i.on_hand_units = 0 AND i.avg_daily_demand > 0
+      ORDER BY i.avg_daily_demand DESC
+      LIMIT 100
+
+  - id: inventory_value_and_holding_cost
+    question: What is the stock value and the daily holding cost at each location?
+    terms: [inventory_value, holding_cost, stock_on_hand]
+    tables: [sim.initial_inventory, sim.products]
+    sql: |
+      SELECT i.location_id,
+             SUM(i.on_hand_units) AS on_hand_units,
+             ROUND(SUM(i.on_hand_units * pr.reference_unit_cost), 2) AS inventory_value_usd,
+             ROUND(SUM(i.on_hand_units * pr.holding_cost_per_unit_day), 2) AS holding_cost_usd_per_day
+      FROM `sca-retail-lilia.sim.initial_inventory` AS i
+      JOIN `sca-retail-lilia.sim.products` AS pr ON pr.item_id = i.item_id
+      GROUP BY i.location_id
+      ORDER BY i.location_id
+
+  - id: suspected_stockouts_2016
+    question: Which products probably ran out of stock in 2016?
+    terms: [suspected_stockout]
+    tables: [m5.sales]
+    sql: |
+      WITH daily AS (
+        SELECT s.store_id, s.item_id, s.date, s.units,
+               AVG(s.units) OVER (
+                 PARTITION BY s.store_id, s.item_id ORDER BY UNIX_DATE(s.date)
+                 RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units
+        FROM `sca-retail-lilia.m5.sales` AS s
+        WHERE s.date BETWEEN '2015-12-04' AND '2016-05-22'
+      ),
+      zero_days AS (
+        SELECT *, DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
+                    PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key
+        FROM daily
+        WHERE units = 0
+      ),
+      runs AS (
+        SELECT store_id, item_id, MIN(date) AS run_start, MAX(date) AS run_end,
+               COUNT(*) AS zero_days,
+               ARRAY_AGG(prior_avg_units IGNORE NULLS ORDER BY date LIMIT 1)[SAFE_OFFSET(0)]
+                 AS prior_avg_daily_units
+        FROM zero_days
+        GROUP BY store_id, item_id, run_key
+      )
+      SELECT store_id, item_id, run_start, run_end, zero_days,
+             ROUND(prior_avg_daily_units, 2) AS prior_avg_daily_units
+      FROM runs
+      WHERE zero_days >= 7 AND prior_avg_daily_units >= 1 AND run_start >= '2016-01-01'
+      ORDER BY zero_days DESC, prior_avg_daily_units DESC
+      LIMIT 100
+    answer_notes: M5 does not record stock. These are suspected stock-outs inferred from zero-sales streaks, not observed ones.
+
+  - id: service_rate_proxy_by_store_2015
+    question: What was the service rate of each store in 2015?
+    terms: [service_rate, in_stock_rate_proxy, suspected_stockout]
+    tables: [m5.sales]
+    sql: |
+      WITH daily AS (
+        SELECT s.store_id, s.item_id, s.date, s.units,
+               AVG(s.units) OVER (
+                 PARTITION BY s.store_id, s.item_id ORDER BY UNIX_DATE(s.date)
+                 RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units
+        FROM `sca-retail-lilia.m5.sales` AS s
+        WHERE s.date BETWEEN '2014-12-04' AND '2016-01-31'
+      ),
+      zero_days AS (
+        SELECT *, DATE_SUB(date, INTERVAL ROW_NUMBER() OVER (
+                    PARTITION BY store_id, item_id ORDER BY date) DAY) AS run_key
+        FROM daily
+        WHERE units = 0
+      ),
+      flagged_runs AS (
+        SELECT store_id, item_id, run_key
+        FROM zero_days
+        GROUP BY store_id, item_id, run_key
+        HAVING COUNT(*) >= 7
+           AND ARRAY_AGG(prior_avg_units IGNORE NULLS ORDER BY date LIMIT 1)[SAFE_OFFSET(0)] >= 1
+      ),
+      stockout_days AS (
+        SELECT z.store_id, COUNT(*) AS suspected_stockout_days
+        FROM zero_days AS z
+        JOIN flagged_runs AS f USING (store_id, item_id, run_key)
+        WHERE z.date BETWEEN '2015-01-01' AND '2015-12-31'
+        GROUP BY z.store_id
+      ),
+      active_days AS (
+        SELECT store_id, COUNT(*) AS active_days
+        FROM daily
+        WHERE date BETWEEN '2015-01-01' AND '2015-12-31'
+        GROUP BY store_id
+      )
+      SELECT a.store_id, a.active_days,
+             IFNULL(o.suspected_stockout_days, 0) AS suspected_stockout_days,
+             ROUND(1 - SAFE_DIVIDE(IFNULL(o.suspected_stockout_days, 0), a.active_days), 4)
+               AS in_stock_rate_proxy
+      FROM active_days AS a
+      LEFT JOIN stockout_days AS o USING (store_id)
+      ORDER BY a.store_id
+    answer_notes: >
+      The true service rate (fill rate) is not available yet: it needs simulator output.
+      Say so first, then give this in-stock rate proxy, clearly labelled as a proxy.
+
+  - id: fill_rate_not_available
+    question: What fill rate did CA_1 achieve last month?
+    terms: [service_rate]
+    tables: []
+    sql: null
+    answer_notes: >
+      Do not write SQL. Explain that the fill rate needs served and unmet demand, which only
+      the simulator will produce, and offer the in-stock rate proxy computed from sales
+      (example service_rate_proxy_by_store_2015) instead.
