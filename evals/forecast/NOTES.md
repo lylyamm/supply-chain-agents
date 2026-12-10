@@ -40,3 +40,21 @@
 - The moving average's 90% intervals cover only 83 to 85% of actual days. Errors have heavy tails (promotions, events, launches), and quantiles from 168 days miss some of them. The seasonal naive's intervals are wider and cover about 91%.
 - HOBBIES is the hardest category (WAPE 95 to 97% for the moving average, against 75% for FOODS): lower volumes, more intermittent.
 - Bias stays within a few percent: the baselines are noisy but not systematically high or low.
+
+## ARIMA_PLUS (BigQuery ML)
+
+`uv run python -m evals.forecast.run_arima` (about 1 minute of training per fold). Results: [results/arima.md](results/arima.md); forecasts in `forecast.arima_forecasts`, models `forecast.arima_item_store_<fold>`.
+
+One model per fold, one series per store x item (1,200), auto-ARIMA with US holidays, spike and step-change cleaning, trained on the full history up to the origin. Every statement runs with a byte cap.
+
+| WAPE at 28 days | Validation (mean of 3) | Test |
+|---|---|---|
+| ARIMA_PLUS | 80.3% | **78.5%** |
+| Moving average | **77.4%** | 80.5% |
+| Seasonal naive | 91.6% | 91.6% |
+
+- **It beats the seasonal naive** on every fold, at both horizons, by 11 to 14 points.
+- **It does not beat the moving average on validation** (80.3% against 77.4% at 28 days, a tie at 7 days). It is better on the test month (78.5% against 80.5%), but the protocol chooses on validation, so the moving average stays the method served to the agents.
+- **Where it wins**: low-volume series in the test month (-12.5 points) and HOBBIES. **Where it loses**: FOODS and high-volume series on validation (+3 to +4 points), where the flat 28-day mean is hard to beat at this level of noise.
+- **It under-forecasts** (bias -5 to -9%) and its 90% intervals are too narrow (coverage 76 to 77%). For stock decisions, both point towards stock-outs.
+- **Cost**: 3.4 GB billed in total, including a first trial on val_3 (about 0.8 GB per model). That is $0.02 at the query rate, and at most $0.96 if model creation is billed at BigQuery ML's higher rate, within the 1 EUR budget. No further ARIMA training was run, so no variant was tuned.
