@@ -58,3 +58,19 @@ One model per fold, one series per store x item (1,200), auto-ARIMA with US holi
 - **Where it wins**: low-volume series in the test month (-12.5 points) and HOBBIES. **Where it loses**: FOODS and high-volume series on validation (+3 to +4 points), where the flat 28-day mean is hard to beat at this level of noise.
 - **It under-forecasts** (bias -5 to -9%) and its 90% intervals are too narrow (coverage 76 to 77%). For stock decisions, both point towards stock-outs.
 - **Cost**: 3.4 GB billed in total, including a first trial on val_3 (about 0.8 GB per model). That is $0.02 at the query rate, and at most $0.96 if model creation is billed at BigQuery ML's higher rate, within the 1 EUR budget. No further ARIMA training was run, so no variant was tuned.
+
+## Served forecasts and the forecasting agent
+
+`uv run python -m evals.forecast.build_production` writes `forecast.production_forecasts`; results in [results/production.md](results/production.md).
+
+- **Method**: the 28-day moving average, chosen on validation.
+- **Totals, not days**: the agent is asked "how many next week", so the forecast and its interval are for the total over h days (h = 1 to 28). Summing daily bounds would give far too wide an interval.
+- **Interval**: the method is replayed at each of the last 168 days of history; quantiles of the errors on h-day totals give the interval. The level was calibrated on the validation months to reach 90% coverage of real totals: the nominal level needed is 99% (90% nominal covered only 83%, the error tails are heavy).
+- **Warehouses**: 600 extra series, the summed demand of the stores each warehouse serves, with their own errors and interval.
+
+| Test month | WAPE 7-day total | Coverage | WAPE 28-day total | Coverage |
+|---|---|---|---|---|
+| Stores | 41.8% | 93.5% | 33.3% | 87.8% |
+| Warehouses | 33.6% | 93.5% | 27.7% | 88.8% |
+
+End-to-end check (`distributeur/forecast_agent/ask.py`, gemini-3.8-flash): "Combien va-t-on vendre de FOODS_3_282 à CA_1 la semaine prochaine ?" returns about 155 units (43 to 292) for 23 to 29 May 2016. An unknown product returns suggestions; a 3-month request gets the 28-day limit explained and the 28-day forecast.
