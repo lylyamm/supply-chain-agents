@@ -1,0 +1,739 @@
+{
+  "meta": {
+    "run_at": "2026-12-10T16:35:09+00:00",
+    "series": 1200,
+    "folds": [
+      {
+        "name": "val_1",
+        "role": "validation",
+        "origin": "2016-01-31"
+      },
+      {
+        "name": "val_2",
+        "role": "validation",
+        "origin": "2016-02-28"
+      },
+      {
+        "name": "val_3",
+        "role": "validation",
+        "origin": "2016-03-27"
+      },
+      {
+        "name": "test",
+        "role": "test",
+        "origin": "2016-04-24"
+      }
+    ],
+    "horizons": [
+      7,
+      28
+    ],
+    "interval_level": 0.9
+  },
+  "rows": [
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.8379410543794106,
+      "bias": 0.00224159402241594,
+      "coverage": 0.9222619047619047,
+      "width": 2.8850767953507686
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.7494561276287165,
+      "bias": 0.005197002658931593,
+      "coverage": 0.910081053698075,
+      "width": 2.6434131012811224
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 1.1256005490734386,
+      "bias": 0.045298558682223745,
+      "coverage": 0.9272959183673469,
+      "width": 3.6531571722717926
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.9732065687121867,
+      "bias": -0.03543647363872083,
+      "coverage": 0.9361997226074896,
+      "width": 3.2655574762316344
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.8920626948751753,
+      "bias": 0.010484022851403102,
+      "coverage": 0.9128571428571428,
+      "width": 2.908803649528115
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.8208058471925423,
+      "bias": 0.030319923193657283,
+      "coverage": 0.8993161094224924,
+      "width": 2.709480008671685
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 1.1193429433456252,
+      "bias": 0.021119678176332552,
+      "coverage": 0.9229910714285714,
+      "width": 3.568655715722428
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 0.9911875786823332,
+      "bias": -0.06336550566512798,
+      "coverage": 0.925884188626907,
+      "width": 3.1710029374737734
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.7167022475241654,
+      "bias": 0.014757160647571604,
+      "coverage": 0.8658333333333333,
+      "width": 2.728676836861769
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.646116060637453,
+      "bias": 0.019972202078801068,
+      "coverage": 0.8609422492401215,
+      "width": 2.5132840826686014
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 0.9372242376703598,
+      "bias": 0.015271105010295107,
+      "coverage": 0.8698979591836735,
+      "width": 3.401149622512012
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.8302413878256575,
+      "bias": -0.004213483146067407,
+      "coverage": 0.8703190013869625,
+      "width": 3.075421348314608
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.754102281254017,
+      "bias": 0.023102517421055936,
+      "coverage": 0.8508333333333333,
+      "width": 2.7511174587230838
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.6925932316622645,
+      "bias": 0.04546439964074453,
+      "coverage": 0.8428951367781155,
+      "width": 2.576098671374153
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 0.9333484986351229,
+      "bias": -0.008213208179684895,
+      "coverage": 0.8695790816326531,
+      "width": 3.3224773717733833
+    },
+    {
+      "fold": "val_1",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 0.8502712667106287,
+      "bias": -0.03304657994125053,
+      "coverage": 0.8515083217753121,
+      "width": 2.9863722198908946
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.9052848885218827,
+      "bias": -0.04566473988439306,
+      "coverage": 0.9135714285714286,
+      "width": 2.862964492155244
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.8264297334501314,
+      "bias": -0.046302089851082466,
+      "coverage": 0.9040020263424519,
+      "width": 2.7069140282818176
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 1.0672169811320755,
+      "bias": -0.10966981132075472,
+      "coverage": 0.9228316326530612,
+      "width": 3.1483490566037746
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 1.0520016508460586,
+      "bias": 0.0012381345439537762,
+      "coverage": 0.9216366158113731,
+      "width": 3.1778580272389605
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.947161727954302,
+      "bias": -0.029170254320935802,
+      "coverage": 0.9129464285714286,
+      "width": 2.9124472352311157
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.8569764590485532,
+      "bias": -0.06559588033349681,
+      "coverage": 0.9021023302938197,
+      "width": 2.6521517900931837
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 1.209179320934994,
+      "bias": 0.030540863333902064,
+      "coverage": 0.9257015306122449,
+      "width": 3.644156287322984
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 1.1011826544021024,
+      "bias": 0.06263688129653965,
+      "coverage": 0.9208564493758669,
+      "width": 3.372733245729304
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.7979208446384335,
+      "bias": -0.013480594549958706,
+      "coverage": 0.8452380952380952,
+      "width": 2.7125650289017345
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.7443060943561507,
+      "bias": 0.01016768864973095,
+      "coverage": 0.8432117527862208,
+      "width": 2.5682861969715938
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 0.886581873315364,
+      "bias": -0.12057783018867925,
+      "coverage": 0.8431122448979592,
+      "width": 2.9706220518867927
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.9126820352573551,
+      "bias": -0.016508460586050364,
+      "coverage": 0.8491678224687933,
+      "width": 3.0077641353693774
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.8140310033331434,
+      "bias": 0.003570153516601216,
+      "coverage": 0.8435714285714285,
+      "width": 2.75944830627717
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.753748336019057,
+      "bias": -0.01026851397743992,
+      "coverage": 0.8405521783181358,
+      "width": 2.5163284698381565
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 0.9743705364759793,
+      "bias": 0.017915031564579426,
+      "coverage": 0.8373724489795918,
+      "width": 3.438440539157141
+    },
+    {
+      "fold": "val_2",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 0.9264830110756521,
+      "bias": 0.04380201489268505,
+      "coverage": 0.8510748959778086,
+      "width": 3.1922087166009643
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.8671311869293609,
+      "bias": -0.024747717443536762,
+      "coverage": 0.9121428571428571,
+      "width": 2.8154613166746763
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.7753597753597754,
+      "bias": -0.006201006201006201,
+      "coverage": 0.903242147922999,
+      "width": 2.607049257049258
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 1.19106529209622,
+      "bias": -0.024054982817869417,
+      "coverage": 0.9190051020408163,
+      "width": 3.6308591065292104
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.9931561996779388,
+      "bias": -0.0889694041867955,
+      "coverage": 0.9205963938973648,
+      "width": 3.054951690821257
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.908716540837337,
+      "bias": -0.016754814485849246,
+      "coverage": 0.9104166666666667,
+      "width": 2.838536073317454
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.8183934130517005,
+      "bias": -0.011492246370486748,
+      "coverage": 0.8948834853090172,
+      "width": 2.593168659625848
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 1.2206418039895923,
+      "bias": -0.014744145706851692,
+      "coverage": 0.9255420918367347,
+      "width": 3.6654986990459677
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 1.047649436290151,
+      "bias": -0.03722612210168049,
+      "coverage": 0.9234570041608876,
+      "width": 3.228462029355457
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.7239222214594633,
+      "bias": -0.046592183245234675,
+      "coverage": 0.8371428571428572,
+      "width": 2.674851834054141
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.6449464306607164,
+      "bias": -0.045747045747045745,
+      "coverage": 0.8454913880445796,
+      "width": 2.4638572013572015
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 0.9718949435444281,
+      "bias": 0.007044673539518891,
+      "coverage": 0.8182397959183674,
+      "width": 3.5186769759450183
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.8504140786749483,
+      "bias": -0.08091787439613526,
+      "coverage": 0.8359916782246879,
+      "width": 2.906577093397747
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.7538282299879457,
+      "bias": -0.03877831159917639,
+      "coverage": 0.8321428571428572,
+      "width": 2.6967741935483884
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.6797237704543282,
+      "bias": -0.05082773268162114,
+      "coverage": 0.828774062816616,
+      "width": 2.4507389950830643
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 0.9893941271217941,
+      "bias": 0.01665221162185604,
+      "coverage": 0.8257334183673469,
+      "width": 3.5522463139635745
+    },
+    {
+      "fold": "val_3",
+      "role": "validation",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 0.8802914273558817,
+      "bias": -0.02871729419272495,
+      "coverage": 0.8402392510402219,
+      "width": 3.071660285045736
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.9177725516546279,
+      "bias": 0.020577859902570134,
+      "coverage": 0.9130952380952381,
+      "width": 3.0158155551822614
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.8360136452241715,
+      "bias": 0.011208576998050682,
+      "coverage": 0.9004559270516718,
+      "width": 2.786245126705654
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 1.1737373737373737,
+      "bias": -0.014141414141414142,
+      "coverage": 0.9228316326530612,
+      "width": 3.606060606060607
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 1.0492544057840036,
+      "bias": 0.07862629914143697,
+      "coverage": 0.9251040221914009,
+      "width": 3.471215544509716
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.9164527514840366,
+      "bias": -0.025268730948179045,
+      "coverage": 0.9064880952380953,
+      "width": 2.8803385207765126
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.8370134568079872,
+      "bias": -0.039212849081174936,
+      "coverage": 0.8922872340425532,
+      "width": 2.6473158732455513
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 1.2097442985487215,
+      "bias": 0.011748445058742226,
+      "coverage": 0.9225127551020408,
+      "width": 3.700760193503802
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "seasonal_naive",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 1.026467808003361,
+      "bias": 0.0028358365717886776,
+      "coverage": 0.9172156726768377,
+      "width": 3.227308055876484
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "all",
+      "wape": 0.7984029660915264,
+      "bias": 0.040189820258693096,
+      "coverage": 0.8417857142857142,
+      "width": 2.8614921048210995
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "FOODS",
+      "wape": 0.7434428084099136,
+      "bias": 0.04687499999999999,
+      "coverage": 0.8348530901722391,
+      "width": 2.64483735380117
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOBBIES",
+      "wape": 0.9451899951899954,
+      "bias": -0.02946127946127947,
+      "coverage": 0.8635204081632653,
+      "width": 3.3874158249158257
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 7,
+      "group": "HOUSEHOLD",
+      "wape": 0.903750564844103,
+      "bias": 0.062132851333032084,
+      "coverage": 0.8394590846047156,
+      "width": 3.3121497966561235
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "all",
+      "wape": 0.8053648781829434,
+      "bias": -0.0065377827691320434,
+      "coverage": 0.8307440476190476,
+      "width": 2.732947617519654
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "FOODS",
+      "wape": 0.7522562374682182,
+      "bias": -0.0053248444508754225,
+      "coverage": 0.8235182370820668,
+      "width": 2.512959050788598
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOBBIES",
+      "wape": 0.9689505380590383,
+      "bias": -0.0039737387698686915,
+      "coverage": 0.8557079081632653,
+      "width": 3.4763735314443687
+    },
+    {
+      "fold": "test",
+      "role": "test",
+      "method": "moving_average",
+      "horizon": 28,
+      "group": "HOUSEHOLD",
+      "wape": 0.8986676069440486,
+      "bias": -0.012498687112698243,
+      "coverage": 0.8270631067961165,
+      "width": 3.079419178657705
+    }
+  ]
+}
