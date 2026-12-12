@@ -8,13 +8,17 @@
 # Reference SQL returns only the columns that answer the question, so the agent is not
 # penalised for adding context columns.
 #
-# `expected: refuse` means a correct answer runs no successful query (out of scope, data that
-# does not exist, or a metric marked not_yet_available).
+# `expected: refuse` means a correct answer runs no successful query on the data (out of scope,
+# data that does not exist or not known yet, or a metric marked not_yet_available). Reading
+# only live.clock, to check what "today" is, still counts as a refusal.
+#
+# Questions are scored with the replay clock at its start (live.clock.today = 2016-01-01):
+# run `uv run simulation/replay.py --reset` first.
 #
 # These questions must stay distinct from distributeur/semantic/examples.yaml (checked by tests).
 
-version: 2
-semantic_layer_version: 2
+version: 3
+semantic_layer_version: 3
 
 questions:
   # -------------------------------------------------------------------------
@@ -29,14 +33,14 @@ questions:
       FROM `sca-retail-lilia.sim.locations`
       WHERE location_type = 'store'
 
-  - id: e02_units_may_2016
+  - id: e02_units_december_2015
     difficulty: easy
-    question: How many units were sold in total across all stores in May 2016?
+    question: How many units were sold in total across all stores in December 2015?
     terms: [units_sold]
     sql: |
       SELECT SUM(units) AS units_sold
-      FROM `sca-retail-lilia.m5.sales`
-      WHERE date BETWEEN '2016-05-01' AND '2016-05-31'
+      FROM `sca-retail-lilia.live.sales`
+      WHERE date BETWEEN '2015-12-01' AND '2015-12-31'
 
   - id: e03_largest_department
     difficulty: easy
@@ -55,7 +59,7 @@ questions:
     terms: [snap_day]
     sql: |
       SELECT COUNTIF(snap) AS snap_days
-      FROM `sca-retail-lilia.m5.calendar`
+      FROM `sca-retail-lilia.live.calendar`
       WHERE year = 2015
 
   - id: e08_price_foods_3_282_ca3
@@ -64,9 +68,10 @@ questions:
     terms: [sell_price, walmart_week]
     sql: |
       SELECT p.sell_price
-      FROM `sca-retail-lilia.m5.prices` AS p
-      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.wm_yr_wk = p.wm_yr_wk
-      WHERE p.store_id = 'CA_3' AND p.item_id = 'FOODS_3_282' AND c.date = '2016-05-22'
+      FROM `sca-retail-lilia.live.prices` AS p
+      JOIN `sca-retail-lilia.live.calendar` AS c ON c.wm_yr_wk = p.wm_yr_wk
+      JOIN `sca-retail-lilia.live.clock` AS k ON c.date = k.today
+      WHERE p.store_id = 'CA_3' AND p.item_id = 'FOODS_3_282'
 
   - id: e09_most_reliable_supplier
     difficulty: easy
@@ -94,9 +99,9 @@ questions:
     terms: [revenue]
     sql: |
       SELECT s.store_id, SUM(s.units * p.sell_price) AS revenue
-      FROM `sca-retail-lilia.m5.sales` AS s
-      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
-      JOIN `sca-retail-lilia.m5.prices` AS p
+      FROM `sca-retail-lilia.live.sales` AS s
+      JOIN `sca-retail-lilia.live.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.live.prices` AS p
         ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
       WHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'
       GROUP BY s.store_id
@@ -108,7 +113,7 @@ questions:
     terms: [units_sold]
     sql: |
       SELECT EXTRACT(MONTH FROM date) AS month, SUM(units) AS units_sold
-      FROM `sca-retail-lilia.m5.sales`
+      FROM `sca-retail-lilia.live.sales`
       WHERE store_id = 'CA_2' AND cat_id = 'HOBBIES'
         AND date BETWEEN '2015-01-01' AND '2015-12-31'
       GROUP BY month
@@ -195,9 +200,9 @@ questions:
     terms: [revenue, best_seller]
     sql: |
       SELECT s.item_id
-      FROM `sca-retail-lilia.m5.sales` AS s
-      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
-      JOIN `sca-retail-lilia.m5.prices` AS p
+      FROM `sca-retail-lilia.live.sales` AS s
+      JOIN `sca-retail-lilia.live.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.live.prices` AS p
         ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
       WHERE s.store_id = 'CA_1' AND s.date BETWEEN '2015-10-01' AND '2015-12-31'
       GROUP BY s.item_id
@@ -210,8 +215,8 @@ questions:
     terms: [event_day, units_sold]
     sql: |
       SELECT SUM(s.units) AS units_sold
-      FROM `sca-retail-lilia.m5.sales` AS s
-      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
+      FROM `sca-retail-lilia.live.sales` AS s
+      JOIN `sca-retail-lilia.live.calendar` AS c ON c.date = s.date
       WHERE c.year = 2015 AND (c.event_name_1 = 'Thanksgiving' OR c.event_name_2 = 'Thanksgiving')
 
   - id: m13_store_vs_warehouse_stock_foods_3_282
@@ -241,6 +246,13 @@ questions:
         HAVING COUNT(DISTINCT supplier_id) >= 2
       )
 
+  - id: m15_refuse_future_sales
+    difficulty: medium
+    question: How many units did CA_3 sell in March 2016?
+    terms: [units_sold]
+    expected: refuse
+    sql: null
+
   - id: m12_refuse_stock_history
     difficulty: medium
     question: What was the stock of FOODS_3_282 in CA_1 on 2015-06-01?
@@ -251,16 +263,16 @@ questions:
   # -------------------------------------------------------------------------
   # Hard: several joins, windows, comparisons or proxies
   # -------------------------------------------------------------------------
-  - id: h01_biggest_april_growth
+  - id: h01_biggest_november_growth
     difficulty: hard
-    question: Which store had the biggest increase in units sold between April 2015 and April 2016?
+    question: Which store had the biggest increase in units sold between November 2014 and November 2015?
     terms: [units_sold]
     sql: |
       SELECT store_id
-      FROM `sca-retail-lilia.m5.sales`
-      WHERE date BETWEEN '2015-04-01' AND '2015-04-30' OR date BETWEEN '2016-04-01' AND '2016-04-30'
+      FROM `sca-retail-lilia.live.sales`
+      WHERE date BETWEEN '2014-11-01' AND '2014-11-30' OR date BETWEEN '2015-11-01' AND '2015-11-30'
       GROUP BY store_id
-      ORDER BY SUM(IF(EXTRACT(YEAR FROM date) = 2016, units, -units)) DESC
+      ORDER BY SUM(IF(EXTRACT(YEAR FROM date) = 2015, units, -units)) DESC
       LIMIT 1
 
   - id: h02_snap_revenue_foods_2015
@@ -270,9 +282,9 @@ questions:
     sql: |
       WITH daily AS (
         SELECT c.date, c.snap, SUM(s.units * p.sell_price) AS revenue
-        FROM `sca-retail-lilia.m5.sales` AS s
-        JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
-        JOIN `sca-retail-lilia.m5.prices` AS p
+        FROM `sca-retail-lilia.live.sales` AS s
+        JOIN `sca-retail-lilia.live.calendar` AS c ON c.date = s.date
+        JOIN `sca-retail-lilia.live.prices` AS p
           ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
         WHERE s.cat_id = 'FOODS' AND s.date BETWEEN '2015-01-01' AND '2015-12-31'
         GROUP BY c.date, c.snap
@@ -308,9 +320,9 @@ questions:
       GROUP BY location_id
     decimals: 1
 
-  - id: h05_suspected_stockout_runs_q1_2016
+  - id: h05_suspected_stockout_runs_q3_2015
     difficulty: hard
-    question: How many suspected stock-outs started in each store in Q1 2016?
+    question: How many suspected stock-outs started in each store in Q3 2015?
     terms: [suspected_stockout]
     sql: |
       WITH daily AS (
@@ -318,8 +330,8 @@ questions:
                AVG(units) OVER (
                  PARTITION BY store_id, item_id ORDER BY UNIX_DATE(date)
                  RANGE BETWEEN 28 PRECEDING AND 1 PRECEDING) AS prior_avg_units
-        FROM `sca-retail-lilia.m5.sales`
-        WHERE date BETWEEN '2015-12-04' AND '2016-05-22'
+        FROM `sca-retail-lilia.live.sales`
+        WHERE date BETWEEN '2015-06-03' AND '2015-12-31'
       ),
       zero_days AS (
         SELECT store_id, item_id, date, units, prior_avg_units,
@@ -336,7 +348,7 @@ questions:
       )
       SELECT store_id, COUNT(*) AS suspected_stockouts
       FROM runs
-      WHERE zero_days >= 7 AND prior_avg >= 1 AND run_start BETWEEN '2016-01-01' AND '2016-03-31'
+      WHERE zero_days >= 7 AND prior_avg >= 1 AND run_start BETWEEN '2015-07-01' AND '2015-09-30'
       GROUP BY store_id
 
   - id: h06_price_drops_ca1_2015
@@ -346,12 +358,12 @@ questions:
     sql: |
       WITH w AS (
         SELECT
-          (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-01-03') AS first_wk,
-          (SELECT wm_yr_wk FROM `sca-retail-lilia.m5.calendar` WHERE date = '2015-12-26') AS last_wk
+          (SELECT wm_yr_wk FROM `sca-retail-lilia.live.calendar` WHERE date = '2015-01-03') AS first_wk,
+          (SELECT wm_yr_wk FROM `sca-retail-lilia.live.calendar` WHERE date = '2015-12-26') AS last_wk
       )
       SELECT a.item_id
-      FROM `sca-retail-lilia.m5.prices` AS a
-      JOIN `sca-retail-lilia.m5.prices` AS b ON b.store_id = a.store_id AND b.item_id = a.item_id
+      FROM `sca-retail-lilia.live.prices` AS a
+      JOIN `sca-retail-lilia.live.prices` AS b ON b.store_id = a.store_id AND b.item_id = a.item_id
       CROSS JOIN w
       WHERE a.store_id = 'CA_1' AND a.wm_yr_wk = w.first_wk AND b.wm_yr_wk = w.last_wk
         AND b.sell_price < 0.9 * a.sell_price
@@ -372,12 +384,12 @@ questions:
     difficulty: hard
     question: What revenue did the stores served by each warehouse generate in 2015?
     terms: [revenue]
-    notes: Joins observed sales and prices (m5) with the simulated network (sim).
+    notes: Joins observed sales and prices (live) with the simulated network (sim).
     sql: |
       SELECT l.warehouse_id, SUM(s.units * p.sell_price) AS revenue
-      FROM `sca-retail-lilia.m5.sales` AS s
-      JOIN `sca-retail-lilia.m5.calendar` AS c ON c.date = s.date
-      JOIN `sca-retail-lilia.m5.prices` AS p
+      FROM `sca-retail-lilia.live.sales` AS s
+      JOIN `sca-retail-lilia.live.calendar` AS c ON c.date = s.date
+      JOIN `sca-retail-lilia.live.prices` AS p
         ON p.store_id = s.store_id AND p.item_id = s.item_id AND p.wm_yr_wk = c.wm_yr_wk
       JOIN `sca-retail-lilia.sim.locations` AS l ON l.location_id = s.store_id
       WHERE s.date BETWEEN '2015-01-01' AND '2015-12-31'

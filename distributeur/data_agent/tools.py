@@ -69,7 +69,7 @@ def make_run_sql_tool(runner: SqlRunner):
 
         Args:
             sql: A single SELECT statement using fully qualified table names such as
-                `sca-retail-lilia.m5.sales`.
+                `sca-retail-lilia.live.sales`.
 
         Returns:
             A dict with `status` ("ok", "refused" or "error"), `sql_executed` (the SQL actually

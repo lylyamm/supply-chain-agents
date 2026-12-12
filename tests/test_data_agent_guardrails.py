@@ -18,7 +18,7 @@ from distributeur.data_agent.prompt import build_instruction
 from distributeur.data_agent.tools import run_guarded_sql
 
 SETTINGS = Settings(max_bytes_scanned=50_000_000, row_limit=100, max_corrections=2)
-SALES = ("sca-retail-lilia", "m5", "sales")
+SALES = ("sca-retail-lilia", "live", "sales")
 
 
 # ---------------------------------------------------------------------------
@@ -30,12 +30,12 @@ SALES = ("sca-retail-lilia", "m5", "sales")
     "sql",
     [
         "SELECT 1",
-        "  select units from `sca-retail-lilia.m5.sales` where date = '2016-01-01';  ",
+        "  select units from `sca-retail-lilia.live.sales` where date = '2016-01-01';  ",
         "WITH t AS (SELECT 1 AS x) SELECT x FROM t",
         "(SELECT 1) UNION ALL (SELECT 2)",
         "SELECT 'please delete; drop table x' AS note",  # keywords inside a string are fine
         "SELECT 1 -- DROP TABLE x\n",
-        "SELECT event_name_1 FROM `sca-retail-lilia.m5.calendar` /* UPDATE */",
+        "SELECT event_name_1 FROM `sca-retail-lilia.live.calendar` /* UPDATE */",
         "SELECT updated_at, offset_days FROM t",  # identifiers containing keywords
     ],
 )
@@ -48,10 +48,10 @@ def test_static_accepts_read_only_queries(sql):
     [
         "",
         "-- only a comment",
-        "DELETE FROM `sca-retail-lilia.m5.sales` WHERE TRUE",
+        "DELETE FROM `sca-retail-lilia.live.sales` WHERE TRUE",
         "UPDATE `sca-retail-lilia.sim.products` SET case_pack = 1 WHERE TRUE",
         "INSERT INTO t VALUES (1)",
-        "DROP TABLE `sca-retail-lilia.m5.sales`",
+        "DROP TABLE `sca-retail-lilia.live.sales`",
         "CREATE TABLE x AS SELECT 1",
         "SELECT 1; DROP TABLE x",
         "SELECT 1; SELECT 2",
@@ -113,6 +113,11 @@ def test_dry_run_accepts_allowed_tables_under_the_cap():
     [
         ("sca-retail-lilia", "secret", "salaries"),
         ("bigquery-public-data", "m5", "sales"),
+        (
+            "sca-retail-lilia",
+            "m5",
+            "sales",
+        ),  # the replay's future: only replay-rw reads it
     ],
 )
 def test_dry_run_refuses_tables_outside_the_allowlist(table):
@@ -254,7 +259,7 @@ def test_instruction_contains_the_semantic_layer():
     assert version >= 1
     assert f"Semantic layer version {version}" in text
     for needle in (
-        "`sca-retail-lilia.m5.sales`",
+        "`sca-retail-lilia.live.sales`",
         "stock_coverage",
         "not_yet_available",
         "```sql",
@@ -270,12 +275,12 @@ def test_instruction_contains_the_semantic_layer():
 @pytest.mark.parametrize(
     "sql",
     [
-        "SELECT * FROM `sca-retail-lilia.m5.sales`",
+        "SELECT * FROM `sca-retail-lilia.live.sales`",
         "select distinct * from t",
-        "SELECT * EXCEPT (d) FROM `sca-retail-lilia.m5.calendar`",
-        "SELECT s.* FROM `sca-retail-lilia.m5.sales` AS s",
+        "SELECT * EXCEPT (d) FROM `sca-retail-lilia.live.calendar`",
+        "SELECT s.* FROM `sca-retail-lilia.live.sales` AS s",
         "SELECT a, * FROM t",
-        "SELECT `sca-retail-lilia.m5.sales`.* FROM `sca-retail-lilia.m5.sales`",
+        "SELECT `sca-retail-lilia.live.sales`.* FROM `sca-retail-lilia.live.sales`",
         "WITH t AS (SELECT * FROM x) SELECT a FROM t",
     ],
 )
@@ -314,3 +319,12 @@ def test_every_example_and_golden_sql_passes_the_static_checks():
         for item in yaml.safe_load(path.read_text(encoding="utf-8"))[key]:
             if item["sql"]:
                 check_static(item["sql"])
+
+
+def test_today_section_gives_literal_dates():
+    import datetime as dt
+
+    from distributeur.data_agent.agent import today_section
+
+    text = today_section(dt.date(2016, 1, 1))
+    assert "Today is 2016-01-01" in text and "'2015-12-05' to '2016-01-01'" in text

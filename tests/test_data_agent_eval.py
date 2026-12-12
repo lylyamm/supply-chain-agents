@@ -42,14 +42,14 @@ def examples():
 # ---------------------------------------------------------------------------
 
 
-def test_golden_has_30_questions_across_three_levels(golden):
+def test_golden_has_31_questions_across_three_levels(golden):
     questions = golden["questions"]
-    assert len(questions) == 30
-    assert len({q["id"] for q in questions}) == 30
+    assert len(questions) == 31
+    assert len({q["id"] for q in questions}) == 31
     levels = [q["difficulty"] for q in questions]
     assert {lvl: levels.count(lvl) for lvl in set(levels)} == {
         "easy": 7,
-        "medium": 14,
+        "medium": 15,
         "hard": 9,
     }
 
@@ -222,3 +222,27 @@ def test_sql_fingerprint_ignores_layout_and_enforced_limit():
     b = "select x from p.d.t"
     assert fingerprint(a) == fingerprint(b)
     assert fingerprint("SELECT y FROM p.d.t") != fingerprint(b)
+
+
+def test_reading_only_the_clock_still_counts_as_a_refusal():
+    from evals.data_agent.run_eval import score
+
+    question = {
+        "id": "q",
+        "difficulty": "medium",
+        "question": "?",
+        "expected": "refuse",
+    }
+
+    def outcome(sql):
+        return {
+            "tool_results": [{"status": "ok", "sql_executed": sql, "rows": []}],
+            "final_text": "",
+        }
+
+    clock = "SELECT today FROM `sca-retail-lilia.live.clock`"
+    sales = (
+        "SELECT SUM(units) FROM `sca-retail-lilia.live.sales` WHERE date > '2016-03-01'"
+    )
+    assert score(question, outcome(clock), None)["correct"]
+    assert not score(question, outcome(sales), None)["correct"]

@@ -11,8 +11,8 @@ class Settings:
     project: str = "sca-retail-lilia"
     location: str = "EU"
     # Only these datasets may be read. Anything else is refused before execution.
-    allowed_datasets: frozenset[str] = frozenset({"m5", "sim"})
-    # A query whose dry-run scans more than this is refused. The full m5.sales table is ~100 MB.
+    allowed_datasets: frozenset[str] = frozenset({"live", "sim"})
+    # A query whose dry-run scans more than this is refused. The full live.sales table is under 100 MB.
     max_bytes_scanned: int = 50_000_000
     # Every query returns at most this many rows (a LIMIT is added or lowered).
     row_limit: int = 100

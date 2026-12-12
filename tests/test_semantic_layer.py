@@ -48,7 +48,7 @@ def test_every_column_has_a_type_and_a_description(layer):
 def test_relationships_only_use_declared_tables(layer):
     tables = set(layer["tables"])
     for rel in layer["relationships"]:
-        refs = set(re.findall(r"\b(m5|sim)\.(\w+)\.\w+", rel["join"]))
+        refs = set(re.findall(r"\b(live|sim)\.(\w+)\.\w+", rel["join"]))
         assert refs, rel["name"]
         for dataset, table in refs:
             assert f"{dataset}.{table}" in tables, f"{rel['name']}: {dataset}.{table}"
@@ -66,7 +66,7 @@ def test_glossary_terms_are_complete(layer):
 
 
 def test_example_count_and_ids(examples):
-    assert 15 <= len(examples) <= 20
+    assert 15 <= len(examples) <= 21
     ids = [ex["id"] for ex in examples]
     assert len(ids) == len(set(ids))
 

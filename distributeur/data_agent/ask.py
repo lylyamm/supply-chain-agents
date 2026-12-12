@@ -1,7 +1,7 @@
 """Ask the data agent one or more questions from the command line (end-to-end, real LLM and BigQuery).
 
 Usage:
-    uv run python -m distributeur.data_agent.ask "How many units did each store sell in April 2016?"
+    uv run python -m distributeur.data_agent.ask "How many units did each store sell in November 2015?"
 
 Needs Vertex AI: GOOGLE_GENAI_USE_VERTEXAI=TRUE, GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION
 (see distributeur/.env). Set DATA_AGENT_SERVICE_ACCOUNT to query BigQuery as the read-only

@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).parent
-MAX_BYTES = 200 * 1024**2  # 200 MiB: the whole m5.sales table is about 100 MB
+MAX_BYTES = 200 * 1024**2  # 200 MiB: the whole live.sales table is about 100 MB
 
 
 def load_yaml(name: str) -> dict:

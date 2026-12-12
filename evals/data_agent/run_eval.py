@@ -15,6 +15,7 @@ import asyncio
 import datetime as dt
 import json
 import os
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -91,6 +92,16 @@ async def ask_with_retry(runner, question: str, session_prefix: str) -> dict:
     raise AssertionError("unreachable")
 
 
+CLOCK_ONLY = {("live", "clock")}
+
+
+def reads_data(sql: str | None) -> bool:
+    """False for a query that only reads the replay clock: checking what "today" is before
+    refusing a question about the future is not answering it."""
+    tables = set(re.findall(r"sca-retail-lilia\.(\w+)\.(\w+)", sql or ""))
+    return not tables or not tables <= CLOCK_ONLY
+
+
 def score(question: dict, outcome: dict, reference: list[dict] | None) -> dict:
     ok_results = [r for r in outcome["tool_results"] if r.get("status") == "ok"]
     last_ok = ok_results[-1] if ok_results else None
@@ -107,11 +118,10 @@ def score(question: dict, outcome: dict, reference: list[dict] | None) -> dict:
         "final_text": outcome["final_text"],
     }
     if question.get("expected") == "refuse":
-        record["correct"] = record["correct_lenient"] = last_ok is None
+        answered = any(reads_data(r.get("sql_executed")) for r in ok_results)
+        record["correct"] = record["correct_lenient"] = not answered
         record["reason"] = (
-            "refused as expected"
-            if last_ok is None
-            else "ran a query instead of refusing"
+            "ran a query instead of refusing" if answered else "refused as expected"
         )
         return record
     if last_ok is None:
