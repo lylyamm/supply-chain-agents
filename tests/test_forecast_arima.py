@@ -12,7 +12,8 @@ from distributeur.forecast.protocol import FOLDS, MAX_HORIZON, DemandMatrix
 def test_training_sql_stops_at_the_origin_and_writes_only_to_forecast():
     fold = FOLDS[-1]
     sql = arima.create_model_sql(fold)
-    assert "WHERE date <= DATE '2016-04-24'" in sql
+    assert "WHERE date <= DATE '2015-12-04'" in sql
+    assert "`sca-retail-lilia.live.sales`" in sql
     assert "`sca-retail-lilia.forecast.arima_item_store_test`" in sql
     assert "time_series_id_col = ['store_id', 'item_id']" in sql
     assert f"horizon = {MAX_HORIZON}" in sql

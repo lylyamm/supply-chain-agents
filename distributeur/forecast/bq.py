@@ -15,10 +15,14 @@ LOCATION = "EU"
 DATASET = f"{PROJECT}.forecast"
 DEFAULT_SERVICE_ACCOUNT = f"forecast-rw@{PROJECT}.iam.gserviceaccount.com"
 
+# The agents and the forecasts read `live`, the sales revealed so far by the replay.
+# `m5` holds the future and is read only by the replay job.
 SALES_SQL = f"""
 SELECT date, store_id, item_id, dept_id, cat_id, units
-FROM `{PROJECT}.m5.sales`
+FROM `{PROJECT}.live.sales`
+WHERE date <= @end
 """
+CLOCK_SQL = f"SELECT today FROM `{PROJECT}.live.clock`"
 
 
 def make_client():
@@ -38,18 +42,34 @@ def make_client():
     return bigquery.Client(project=PROJECT, location=LOCATION, credentials=credentials)
 
 
-def load_sales(client) -> pd.DataFrame:
-    job = client.query(SALES_SQL, job_config=_labels())
-    return job.to_dataframe()
+def load_sales(client, end=None) -> pd.DataFrame:
+    """Daily sales from live.sales up to `end` (default: the protocol's history end)."""
+    from google.cloud import bigquery
+
+    from .protocol import HISTORY_END
+
+    config = _labels()
+    config.query_parameters = [
+        bigquery.ScalarQueryParameter("end", "DATE", end or HISTORY_END)
+    ]
+    return client.query(SALES_SQL, job_config=config).to_dataframe()
 
 
-def write_table(client, frame: pd.DataFrame, table: str, description: str) -> str:
-    """Replace forecast.<table> with the frame."""
+def replay_today(client):
+    """The replay clock: the last day of sales the agents may see."""
+    return next(iter(client.query(CLOCK_SQL, job_config=_labels()).result()))["today"]
+
+
+def write_table(
+    client, frame: pd.DataFrame, table: str, description: str, append: bool = False
+) -> str:
+    """Replace forecast.<table> with the frame, or append to it."""
     from google.cloud import bigquery
 
     table_id = f"{DATASET}.{table}"
     config = bigquery.LoadJobConfig(
-        write_disposition="WRITE_TRUNCATE", labels={"agent": "forecast"}
+        write_disposition="WRITE_APPEND" if append else "WRITE_TRUNCATE",
+        labels={"agent": "forecast"},
     )
     client.load_table_from_dataframe(frame, table_id, job_config=config).result()
     tbl = client.get_table(table_id)

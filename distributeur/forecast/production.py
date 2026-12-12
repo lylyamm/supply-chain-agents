@@ -13,9 +13,10 @@ is calibrated on the validation folds so that about 90% of real totals fall insi
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from .baselines import MA_WINDOW
-from .protocol import MAX_HORIZON
+from .protocol import MAX_HORIZON, DemandMatrix
 
 TARGET_COVERAGE = 0.90
 LEVEL_GRID = (0.90, 0.92, 0.94, 0.96, 0.98, 0.99)
@@ -93,3 +94,25 @@ def calibrate_level(
         table[level] = float(np.mean(covs))
     chosen = next((lv for lv in grid if table[lv] >= target), grid[-1])
     return chosen, table
+
+
+def with_warehouses(matrix: DemandMatrix, store_to_wh: dict[str, str]):
+    """Stack store series and warehouse series (sum of the stores each warehouse serves)."""
+    stores = matrix.series.assign(
+        location_id=matrix.series["store_id"], location_type="store"
+    )
+    wh = stores["store_id"].map(store_to_wh)
+    keys = pd.DataFrame({"item_id": stores["item_id"], "location_id": wh})
+    grouped = keys.groupby(["item_id", "location_id"], sort=True).indices
+    wh_series = pd.DataFrame(
+        [
+            {"item_id": i, "location_id": w, "location_type": "warehouse"}
+            for i, w in grouped
+        ]
+    )
+    wh_units = np.stack([matrix.units[idx].sum(axis=0) for idx in grouped.values()])
+    series = pd.concat(
+        [stores[["item_id", "location_id", "location_type"]], wh_series],
+        ignore_index=True,
+    )
+    return series, np.vstack([matrix.units, wh_units])

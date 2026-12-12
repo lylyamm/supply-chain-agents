@@ -4,8 +4,12 @@ A fold is a forecast origin: the model may use every day up to and including the
 is scored on the next 28 days. Nothing after the origin is ever used for training, and the
 test fold is never used to choose a method or a setting.
 
-    validation  origins 2016-01-31, 2016-02-28, 2016-03-27  (choose and tune)
-    test        origin  2016-04-24, scored on 2016-04-25 to 2016-05-22  (report once)
+    validation  origins 2015-09-11, 2015-10-09, 2015-11-06  (choose and tune)
+    test        origin  2015-12-04, scored on 2015-12-05 to 2016-01-01  (report once)
+
+The history the protocol uses stops at the replay cutoff, 2016-01-01: the days after it are
+the "future", revealed day by day by the replay (simulation/replay.py) and used to monitor
+the served forecasts, never to choose a method.
 
 Horizons: 7 days (days 1 to 7 after the origin) and 28 days (days 1 to 28). Both are read
 from the same 28-day forecast, so the 7-day score is the first week of the 28-day one.
@@ -24,7 +28,8 @@ HORIZONS = (7, 28)
 MAX_HORIZON = max(HORIZONS)
 INTERVAL_LEVEL = 0.90  # prediction intervals are central 90% intervals
 HISTORY_START = dt.date(2011, 1, 29)
-HISTORY_END = dt.date(2016, 5, 22)
+# Last day of the history at the replay cutoff. M5 goes on to 2016-05-22: that is the future.
+HISTORY_END = dt.date(2016, 1, 1)
 
 
 @dataclass(frozen=True)
@@ -43,10 +48,10 @@ class Fold:
 
 
 FOLDS = (
-    Fold("val_1", "validation", dt.date(2016, 1, 31)),
-    Fold("val_2", "validation", dt.date(2016, 2, 28)),
-    Fold("val_3", "validation", dt.date(2016, 3, 27)),
-    Fold("test", "test", dt.date(2016, 4, 24)),
+    Fold("val_1", "validation", dt.date(2015, 9, 11)),
+    Fold("val_2", "validation", dt.date(2015, 10, 9)),
+    Fold("val_3", "validation", dt.date(2015, 11, 6)),
+    Fold("test", "test", dt.date(2015, 12, 4)),
 )
 
 
@@ -78,9 +83,10 @@ class DemandMatrix:
     units: np.ndarray
 
     @classmethod
-    def from_long(cls, sales: pd.DataFrame) -> DemandMatrix:
+    def from_long(cls, sales: pd.DataFrame, end: dt.date = HISTORY_END) -> DemandMatrix:
+        """Matrix from daily sales rows, from the start of M5 to `end` (later rows are dropped)."""
         keys = ["store_id", "item_id", "dept_id", "cat_id"]
-        days = pd.date_range(HISTORY_START, HISTORY_END, freq="D")
+        days = pd.date_range(HISTORY_START, end, freq="D")
         frame = sales.assign(date=pd.to_datetime(sales["date"])).pivot_table(
             index=keys, columns="date", values="units", aggfunc="sum", fill_value=0
         )

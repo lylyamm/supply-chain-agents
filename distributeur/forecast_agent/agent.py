@@ -7,19 +7,20 @@ import os
 
 from google.adk.agents import LlmAgent
 
-from distributeur.forecast.protocol import HISTORY_END, MAX_HORIZON
+from distributeur.forecast.protocol import MAX_HORIZON
 
 from .service import ForecastService
 
-FIRST_DAY = HISTORY_END + dt.timedelta(days=1)
 
-INSTRUCTION = f"""
+def instruction(today: dt.date) -> str:
+    first_day = today + dt.timedelta(days=1)
+    return f"""
 You answer demand forecast questions for a retailer: how many units of a product will sell at
 a store or a warehouse over the coming days. Answer in the user's language.
 
 Facts:
-- "Today" is {HISTORY_END}, the last day of sales history. "Next week" means the next 7 days
-  (from {FIRST_DAY}), "next month" or "the next 4 weeks" means 28 days.
+- "Today" is {today}, the last day of sales known so far. "Next week" means the next 7 days
+  (from {first_day}), "next month" or "the next 4 weeks" means 28 days.
 - Forecasts cover 1 to {MAX_HORIZON} days ahead. Products look like FOODS_3_282, stores are CA_1 to
   CA_4, warehouses are WH_NORTH (serves CA_1, CA_2) and WH_SOUTH (serves CA_3, CA_4).
 
@@ -62,6 +63,7 @@ def build_forecast_agent(service: ForecastService | None = None) -> LlmAgent:
         model=os.getenv("FORECAST_AGENT_MODEL", "gemini-3.8-flash"),
         description="Forecasts how many units of a product will sell at a store or "
         "warehouse over the next 1 to 28 days, with an interval.",
-        instruction=lambda _ctx: INSTRUCTION,
+        # Rebuilt on each turn: "today" moves with the replay clock.
+        instruction=lambda _ctx: instruction(service.today()),
         tools=[forecast],
     )

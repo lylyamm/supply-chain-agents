@@ -49,7 +49,7 @@ OPTIONS (
   {options}
 ) AS
 SELECT date, store_id, item_id, units
-FROM `{PROJECT}.m5.sales`
+FROM `{PROJECT}.live.sales`
 WHERE date <= DATE '{fold.origin.isoformat()}'
 """
 

@@ -47,9 +47,9 @@ def synthetic_matrix(n_series: int = 3, seed: int = 0) -> DemandMatrix:
 def test_folds_are_ordered_and_test_is_last():
     check_folds()
     assert FOLDS[-1].role == "test"
-    assert FOLDS[-1].origin == dt.date(2016, 4, 24)
-    assert FOLDS[-1].first_day == dt.date(2016, 4, 25)
-    assert FOLDS[-1].last_day == dt.date(2016, 5, 22)
+    assert FOLDS[-1].origin == dt.date(2015, 12, 4)
+    assert FOLDS[-1].first_day == dt.date(2015, 12, 5)
+    assert FOLDS[-1].last_day == dt.date(2016, 1, 1) == HISTORY_END
 
 
 def test_overlapping_folds_are_rejected():
@@ -75,7 +75,7 @@ def test_days_before_first_sale_are_zero():
     sales = pd.DataFrame(
         [
             {
-                "date": dt.date(2016, 5, 20),
+                "date": dt.date(2015, 12, 20),
                 "store_id": "CA_1",
                 "item_id": "X",
                 "dept_id": "D",
@@ -86,7 +86,7 @@ def test_days_before_first_sale_are_zero():
     )
     m = DemandMatrix.from_long(sales)
     assert m.units.sum() == 5
-    assert m.units[0, m.day_index(dt.date(2016, 5, 19))] == 0
+    assert m.units[0, m.day_index(dt.date(2015, 12, 19))] == 0
 
 
 def test_seasonal_naive_repeats_last_week():
@@ -136,5 +136,5 @@ def test_evaluate_scores_every_fold_method_and_horizon():
     assert len(combos) == len(FOLDS) * len(METHODS) * 2
     assert len(forecasts) == len(FOLDS) * len(METHODS) * 3 * MAX_HORIZON
     test_rows = forecasts[forecasts["fold"] == "test"]
-    assert test_rows["date"].min() == dt.date(2016, 4, 25)
-    assert test_rows["date"].max() == dt.date(2016, 5, 22)
+    assert test_rows["date"].min() == dt.date(2015, 12, 5)
+    assert test_rows["date"].max() == dt.date(2016, 1, 1)

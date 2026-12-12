@@ -4,7 +4,7 @@ Usage:
     uv run python -m evals.forecast.run_baselines             # score, write results and forecast.baseline_forecasts
     uv run python -m evals.forecast.run_baselines --no-write  # score only, nothing written to BigQuery
 
-Reads m5.sales once (about 65 MB) as forecast-rw. Writes evals/forecast/results/baselines.{json,md}
+Reads live.sales up to the cutoff once (about 65 MB) as forecast-rw. Writes evals/forecast/results/baselines.{json,md}
 and the forecasts with their intervals to `forecast.baseline_forecasts`, for comparison with
 later models.
 """

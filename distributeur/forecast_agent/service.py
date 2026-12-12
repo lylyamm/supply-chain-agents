@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from distributeur.forecast.bq import DATASET
-from distributeur.forecast.protocol import HISTORY_END, MAX_HORIZON
+from distributeur.forecast.protocol import MAX_HORIZON
 
 TABLE = f"{DATASET}.production_forecasts"
 
@@ -20,6 +20,8 @@ CATALOG_SQL = f"""
 SELECT DISTINCT item_id, location_id, location_type
 FROM `{TABLE}`
 """
+
+TODAY_SQL = f"SELECT MAX(trained_through) AS today FROM `{TABLE}`"
 
 FORECAST_SQL = f"""
 SELECT item_id, location_id, location_type, horizon_days, period_start, period_end,
@@ -55,6 +57,10 @@ class ForecastService:
             self._location_types = {r["location_id"]: r["location_type"] for r in rows}
         return self._catalog
 
+    def today(self) -> dt.date:
+        """Last day of sales the current forecasts were built on (moves with the replay)."""
+        return next(iter(self.client.query(TODAY_SQL).result()))["today"]
+
     def forecast(self, product: str, location: str, horizon_days: int) -> dict:
         catalog = self.catalog()
         item, loc = normalize(product), normalize(location)
@@ -67,8 +73,9 @@ class ForecastService:
                 known_locations=sorted(catalog["locations"]),
             )
         if not isinstance(horizon_days, int) or not 1 <= horizon_days <= MAX_HORIZON:
-            first = HISTORY_END + dt.timedelta(days=1)
-            last = HISTORY_END + dt.timedelta(days=MAX_HORIZON)
+            today = self.today()
+            first = today + dt.timedelta(days=1)
+            last = today + dt.timedelta(days=MAX_HORIZON)
             return error(
                 f"horizon_days must be a whole number from 1 to {MAX_HORIZON}: forecasts "
                 f"cover {first} to {last}, the {MAX_HORIZON} days after the last day of history."

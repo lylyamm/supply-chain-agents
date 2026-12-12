@@ -69,6 +69,8 @@ class FakeClient:
 
     def query(self, sql, job_config=None):
         self.queries.append((sql, job_config))
+        if "MAX(trained_through)" in sql:
+            return FakeJob([{"today": dt.date(2016, 1, 1)}])
         if "SELECT DISTINCT" in sql:
             return FakeJob(
                 [
@@ -94,15 +96,15 @@ class FakeClient:
                     if params["location_id"].startswith("WH")
                     else "store",
                     "horizon_days": params["horizon_days"],
-                    "period_start": dt.date(2016, 5, 23),
-                    "period_end": dt.date(2016, 5, 22)
+                    "period_start": dt.date(2016, 1, 2),
+                    "period_end": dt.date(2016, 1, 1)
                     + dt.timedelta(days=params["horizon_days"]),
                     "forecast_units": 130.42,
                     "lower_units": 90.0,
                     "upper_units": 171.3,
                     "interval_level": 0.99,
                     "method": "moving_average_28d",
-                    "trained_through": dt.date(2016, 5, 22),
+                    "trained_through": dt.date(2016, 1, 1),
                 }
             ]
         )
@@ -121,7 +123,7 @@ def test_forecast_returns_the_stored_row_with_its_interval():
     assert (
         out["interval_low_units"] <= out["forecast_units"] <= out["interval_high_units"]
     )
-    assert out["period_end"] == "2016-05-29"
+    assert out["period_end"] == "2016-01-08"
     sql, config = client.queries[-1]
     assert (
         "@item_id" in sql and "FOODS_3_282" not in sql
@@ -150,7 +152,10 @@ def test_bad_arguments_are_refused_before_any_forecast_query(
     client = FakeClient()
     out = ForecastService(client).forecast(product, location, horizon)
     assert out["status"] == "error" and expected in out["message"]
-    assert all("SELECT DISTINCT" in sql for sql, _ in client.queries)
+    assert all(
+        "production_forecasts" in sql and "@item_id" not in sql
+        for sql, _ in client.queries
+    )
 
 
 def test_unknown_product_gets_suggestions():
@@ -159,8 +164,12 @@ def test_unknown_product_gets_suggestions():
 
 
 def test_agent_has_one_tool_and_no_sql_tool():
-    from distributeur.forecast_agent.agent import INSTRUCTION, build_forecast_agent
+    from distributeur.forecast_agent.agent import build_forecast_agent, instruction
 
     agent = build_forecast_agent(ForecastService(FakeClient()))
     assert [t.__name__ for t in agent.tools] == ["forecast"]
-    assert "2016-05-22" in INSTRUCTION and "Never estimate" in INSTRUCTION
+    text = agent.instruction(
+        None
+    )  # today comes from the served forecasts, not a constant
+    assert 'Today" is 2016-01-01' in text and "from 2016-01-02" in text
+    assert "Never estimate" in instruction(dt.date(2016, 2, 5))

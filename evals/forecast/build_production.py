@@ -1,15 +1,16 @@
-"""Calibrate and publish the forecasts the forecasting agent serves.
+"""Calibrate the forecasts the forecasting agent serves, then publish them.
 
 Usage:
-    uv run python -m evals.forecast.build_production             # calibrate, score, write forecast.production_forecasts
+    uv run python -m evals.forecast.build_production             # calibrate, score, write, publish
     uv run python -m evals.forecast.build_production --no-write  # calibrate and score only
 
 Steps:
 1. Series: product x store (1,200) and product x warehouse (600, the sum of the stores it serves).
 2. Calibrate the interval level on the validation folds (target: 90% of real totals inside).
 3. Score that level on the test fold: WAPE and coverage of 7 and 28-day totals.
-4. Refit on the whole history (through 2016-05-22) and write one row per series and horizon
-   (1 to 28 days) to `forecast.production_forecasts`.
+4. Write the level to `forecast.calibration` and the test WAPE to
+   `forecast.calibration_reference` (the reference the weekly monitoring compares against).
+5. Publish forecasts as of the replay clock (distributeur/forecast/refresh.py).
 """
 
 from __future__ import annotations
@@ -22,13 +23,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from distributeur.forecast import bq
+from distributeur.forecast import bq, refresh
 from distributeur.forecast.production import (
     TARGET_COVERAGE,
     actual_totals,
     calibrate_level,
     coverage_of_totals,
     totals_with_interval,
+    with_warehouses,
 )
 from distributeur.forecast.protocol import FOLDS, HISTORY_END, MAX_HORIZON, DemandMatrix
 
@@ -41,28 +43,6 @@ SELECT location_id, warehouse_id
 FROM `{bq.PROJECT}.sim.locations`
 WHERE location_type = 'store'
 """
-
-
-def with_warehouses(matrix: DemandMatrix, store_to_wh: dict[str, str]):
-    """Stack store series and warehouse series (sum of the stores each warehouse serves)."""
-    stores = matrix.series.assign(
-        location_id=matrix.series["store_id"], location_type="store"
-    )
-    wh = stores["store_id"].map(store_to_wh)
-    keys = pd.DataFrame({"item_id": stores["item_id"], "location_id": wh})
-    grouped = keys.groupby(["item_id", "location_id"], sort=True).indices
-    wh_series = pd.DataFrame(
-        [
-            {"item_id": i, "location_id": w, "location_type": "warehouse"}
-            for i, w in grouped
-        ]
-    )
-    wh_units = np.stack([matrix.units[idx].sum(axis=0) for idx in grouped.values()])
-    series = pd.concat(
-        [stores[["item_id", "location_id", "location_type"]], wh_series],
-        ignore_index=True,
-    )
-    return series, np.vstack([matrix.units, wh_units])
 
 
 def wape_of_totals(actual: np.ndarray, point: np.ndarray, h: int) -> float:
@@ -127,35 +107,48 @@ def main() -> None:
     }
     write_report(meta, scores)
 
-    point, lower, upper = totals_with_interval(units, level)
-    n = len(series)
-    h = np.tile(np.arange(1, MAX_HORIZON + 1), n)
-    start = HISTORY_END + dt.timedelta(days=1)
-    frame = (
-        series.loc[np.repeat(np.arange(n), MAX_HORIZON)]
-        .reset_index(drop=True)
-        .assign(
-            horizon_days=h,
-            period_start=start,
-            period_end=[start + dt.timedelta(days=int(d) - 1) for d in h],
-            forecast_units=point.ravel(),
-            lower_units=lower.ravel(),
-            upper_units=upper.ravel(),
-            interval_level=level,
-            method=METHOD,
-            trained_through=HISTORY_END,
-        )
+    if args.no_write:
+        return
+    built_at = dt.datetime.now(dt.UTC)
+    bq.write_table(
+        client,
+        pd.DataFrame(
+            [
+                {
+                    "built_at": built_at,
+                    "method": METHOD,
+                    "interval_level": level,
+                    "target_coverage": TARGET_COVERAGE,
+                    "history_end": HISTORY_END,
+                }
+            ]
+        ),
+        "calibration",
+        "Interval level of the served forecasts, calibrated on the validation folds "
+        "(evals/forecast/build_production.py).",
     )
-    if not args.no_write:
-        table_id = bq.write_table(
-            client,
-            frame,
-            "production_forecasts",
-            "Forecast of total units over the next 1 to 28 days after 2016-05-22, per product "
-            "and store or warehouse, with an interval calibrated to cover 90% of real totals. "
-            "Served by the forecasting agent. Written by evals/forecast/build_production.py.",
-        )
-        print(f"Wrote {len(frame):,} rows to {table_id}")
+    test = scores[FOLDS[-1].name]
+    bq.write_table(
+        client,
+        pd.DataFrame(
+            [
+                {
+                    "location_type": key.split("_")[0],
+                    "horizon_days": int(key.split("_")[1].rstrip("d")),
+                    "wape": v["wape"],
+                    "coverage": v["coverage"],
+                    "built_at": built_at,
+                }
+                for key, v in test.items()
+            ]
+        ),
+        "calibration_reference",
+        "WAPE and coverage of the served forecasts on the test month: the reference for "
+        "the weekly monitoring.",
+    )
+    today = bq.replay_today(client)
+    rows = refresh.refresh(client, today)
+    print(f"Published {rows:,} forecasts as of {today}")
 
 
 def write_report(meta: dict, scores: dict) -> None:
