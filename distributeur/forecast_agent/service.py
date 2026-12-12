@@ -31,6 +31,13 @@ WHERE item_id = @item_id AND location_id = @location_id AND horizon_days = @hori
 """
 
 
+METHODS = {
+    "lightgbm_global": "one gradient-boosting model (LightGBM) for all products, from recent "
+    "sales, weekday, events, SNAP days and price, retrained every day",
+    "moving_average_28d": "mean of the last 28 days",
+}
+
+
 def normalize(code: str) -> str:
     """'foods 3 282' -> 'FOODS_3_282', 'ca-1' -> 'CA_1', 'wh north' -> 'WH_NORTH'."""
     return re.sub(r"[\s\-]+", "_", code.strip()).upper()
@@ -101,7 +108,7 @@ class ForecastService:
             "interval_high_units": round(float(r["upper_units"]), 1),
             "interval_coverage": "about 90% of real totals fell inside intervals built "
             "this way on the validation and test months",
-            "method": r["method"],
+            "method": METHODS.get(r["method"], r["method"]),
             "trained_through": str(r["trained_through"]),
             "notes": _notes(r["location_type"]),
         }

@@ -1,6 +1,6 @@
 """BigQuery access for forecasting, as the forecast-rw service account.
 
-forecast-rw reads m5 and sim and writes only to the `forecast` dataset. Set
+forecast-rw reads live and sim and writes only to the `forecast` dataset. Set
 FORECAST_SERVICE_ACCOUNT to an empty string to run with your own credentials instead.
 """
 
@@ -23,6 +23,14 @@ FROM `{PROJECT}.live.sales`
 WHERE date <= @end
 """
 CLOCK_SQL = f"SELECT today FROM `{PROJECT}.live.clock`"
+CALENDAR_SQL = f"""
+SELECT date, wm_yr_wk, event_name_1, event_type_1, event_name_2, snap
+FROM `{PROJECT}.live.calendar`
+"""
+PRICES_SQL = f"""
+SELECT store_id, item_id, wm_yr_wk, sell_price
+FROM `{PROJECT}.live.prices`
+"""
 
 
 def make_client():
@@ -53,6 +61,16 @@ def load_sales(client, end=None) -> pd.DataFrame:
         bigquery.ScalarQueryParameter("end", "DATE", end or HISTORY_END)
     ]
     return client.query(SALES_SQL, job_config=config).to_dataframe()
+
+
+def load_calendar(client) -> pd.DataFrame:
+    """The whole calendar: it is known in advance, beyond the clock."""
+    return client.query(CALENDAR_SQL, job_config=_labels()).to_dataframe()
+
+
+def load_prices(client) -> pd.DataFrame:
+    """Weekly shelf prices up to the week of the clock."""
+    return client.query(PRICES_SQL, job_config=_labels()).to_dataframe()
 
 
 def replay_today(client):

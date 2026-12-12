@@ -11,6 +11,7 @@ dependencies = [
     "db-dtypes>=1.9.0",
     "google-adk>=2.15.1",
     "google-cloud-bigquery>=3.47.0",
+    "lightgbm>=4.6",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "pyyaml>=6.0.4",

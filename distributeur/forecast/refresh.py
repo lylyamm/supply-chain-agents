@@ -1,7 +1,8 @@
-"""Weekly refresh: recompute the served forecasts from the sales revealed so far.
+"""Refresh: retrain the model and recompute the served forecasts from the sales revealed so far.
 
-Run by the replay every 7 days, as forecast-rw. It reads `live.sales` up to the given day,
-uses the interval level calibrated by evals/forecast/build_production.py
+Run by the replay on each cycle day (daily by default), as forecast-rw. It reads `live.sales`, `live.calendar` and
+`live.prices` up to the given day, retrains the global LightGBM model on them (about a
+minute), uses the interval level calibrated by evals/forecast/build_production.py
 (`forecast.calibration`), and writes:
 - `forecast.production_forecasts`: what the forecasting agent serves now (replaced);
 - `forecast.forecast_history`: the 7 and 28-day forecasts issued that day (appended), so
@@ -14,11 +15,11 @@ import datetime as dt
 
 import numpy as np
 
-from . import bq
-from .production import totals_with_interval, with_warehouses
+from . import bq, gbm
+from .production import gbm_totals, interval, warehouse_groups
 from .protocol import MAX_HORIZON, DemandMatrix
 
-METHOD = "moving_average_28d"
+METHOD = "lightgbm_global"
 FALLBACK_LEVEL = 0.99
 CHECKED_HORIZONS = (7, 28)
 
@@ -48,9 +49,8 @@ def store_to_warehouse(client) -> dict[str, str]:
     }
 
 
-def forecast_frames(series, units, day: dt.date, level: float):
+def forecast_frames(series, point, lower, upper, day: dt.date, level: float):
     """(production rows for h = 1..28, history rows for the checked horizons)."""
-    point, lower, upper = totals_with_interval(units, level)
     n = len(series)
     h = np.tile(np.arange(1, MAX_HORIZON + 1), n)
     start = day + dt.timedelta(days=1)
@@ -81,21 +81,26 @@ def refresh(client, day: dt.date, reset_history: bool = False) -> int:
     if reset_history:
         client.query(f"DROP TABLE IF EXISTS `{bq.DATASET}.monitoring`").result()
     matrix = DemandMatrix.from_long(bq.load_sales(client, end=day), end=day)
-    series, units = with_warehouses(matrix, store_to_warehouse(client))
-    production, history = forecast_frames(series, units, day, calibrated_level(client))
+    inputs = gbm.Inputs.build(matrix, bq.load_calendar(client), bq.load_prices(client))
+    series, groups = warehouse_groups(matrix, store_to_warehouse(client))
+    point, errors, _ = gbm_totals(inputs, len(matrix.days) - 1, groups)
+    level = calibrated_level(client)
+    production, history = forecast_frames(
+        series, point, *interval(point, errors, level), day, level
+    )
     bq.write_table(
         client,
         production,
         "production_forecasts",
         f"Forecast of total units over the next 1 to 28 days after {day}, per product and "
         "store or warehouse, with a calibrated interval. Served by the forecasting agent. "
-        "Refreshed weekly by the replay (distributeur/forecast/refresh.py).",
+        "Refreshed daily by the replay (distributeur/forecast/refresh.py).",
     )
     bq.write_table(
         client,
         history,
         "forecast_history",
-        "Every 7 and 28-day forecast issued by the weekly refresh, kept to be checked "
+        "Every 7 and 28-day forecast issued by the refresh, kept to be checked "
         "against the sales that followed (distributeur/forecast/monitoring.py).",
         append=not reset_history,
     )

@@ -1,6 +1,6 @@
-"""Weekly monitoring: were the forecasts issued 7 and 28 days ago right?
+"""Monitoring: were the forecasts issued 7 and 28 days ago right?
 
-Run by the replay on each cycle day, before the refresh. For each checked horizon it takes the
+Run by the replay on each cycle day (daily by default), before the refresh. For each checked horizon it takes the
 forecasts issued that many days ago (`forecast.forecast_history`), the sales revealed since
 (`live.sales`, warehouses = sum of their stores) and computes, overall and per group, the same
 metrics as the evaluation protocol: WAPE, bias and interval coverage. It also checks that the
@@ -176,7 +176,7 @@ def check(client, day: dt.date) -> str:
             # Explicit string type: with no alert in the first rows, the column would load as INT64.
             pd.DataFrame(out).astype({"alerts": "string", "group": "string"}),
             "monitoring",
-            "Weekly checks of the served forecasts against the sales that followed: WAPE, "
+            "Daily checks of the served forecasts against the sales that followed: WAPE, "
             "bias, interval coverage and alerts (distributeur/forecast/monitoring.py).",
             append=True,
         )
