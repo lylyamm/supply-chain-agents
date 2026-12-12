@@ -2,12 +2,14 @@
 
 The agents only see the `live` dataset. It holds the sales and prices up to a simulated
 "today" (`live.clock`); `m5` holds the rest, the future, and only this job may read it
-(service account replay-rw). Advancing the clock reveals the next days, and every 7 days the
-forecasts are refreshed and the previous week's forecasts are checked against what happened.
+(service account replay-rw). Advancing the clock reveals the next days, and on each cycle day
+(every day by default) the forecasts issued 7 and 28 days earlier are checked against what
+happened, then the model is retrained and the forecasts are republished.
 
 Usage:
     uv run simulation/replay.py --reset              # today = 2016-01-01, the cutoff
-    uv run simulation/replay.py --advance 7          # reveal one more week (and run the weekly cycle)
+    uv run simulation/replay.py --advance 7          # reveal one more week, cycle every day
+    uv run simulation/replay.py --advance 28 --every 7    # cycle once a week only
     uv run simulation/replay.py --advance 28 --no-cycle   # reveal days only
     uv run simulation/replay.py --status
 
@@ -30,7 +32,9 @@ PROJECT = "sca-retail-lilia"
 LOCATION = "EU"
 CUTOFF = dt.date(2016, 1, 1)  # history the agents start with ends here
 SOURCE_END = dt.date(2016, 5, 22)  # last day of M5
-CYCLE_DAYS = 7  # forecasts are refreshed and checked every 7 days after the cutoff
+# Cycle (monitoring, retraining, republishing) every day after the cutoff: retraining takes
+# about a minute, and daily refreshes are the retail norm. --every 7 gives a weekly cycle.
+CYCLE_DAYS = 1
 DEFAULT_SERVICE_ACCOUNT = f"replay-rw@{PROJECT}.iam.gserviceaccount.com"
 
 M5 = f"`{PROJECT}.m5"
@@ -87,13 +91,16 @@ FROM {M5}.sales` WHERE date > {old} AND date <= {new} GROUP BY date""",
 
 
 def cycle_days(
-    today: dt.date, new_today: dt.date, cutoff: dt.date = CUTOFF
+    today: dt.date,
+    new_today: dt.date,
+    cutoff: dt.date = CUTOFF,
+    every: int = CYCLE_DAYS,
 ) -> list[dt.date]:
-    """Days in (today, new_today] on which the weekly cycle runs: cutoff + 7k."""
+    """Days in (today, new_today] on which the cycle runs: cutoff + every * k."""
     return [
         today + dt.timedelta(days=i)
         for i in range(1, (new_today - today).days + 1)
-        if ((today + dt.timedelta(days=i)) - cutoff).days % CYCLE_DAYS == 0
+        if ((today + dt.timedelta(days=i)) - cutoff).days % every == 0
     ]
 
 
@@ -128,8 +135,8 @@ def today(client) -> dt.date:
     ]
 
 
-def weekly_cycle(day: dt.date) -> None:
-    """Check last week's forecasts, then refresh the forecasts, as of `day` (as forecast-rw)."""
+def cycle(day: dt.date) -> None:
+    """Check the forecasts due on `day`, then retrain and republish, as forecast-rw."""
     from distributeur.forecast import monitoring, refresh
     from distributeur.forecast.bq import make_client as forecast_client
 
@@ -151,6 +158,13 @@ def main() -> None:
     group.add_argument("--status", action="store_true")
     parser.add_argument(
         "--no-cycle", action="store_true", help="Do not refresh or check forecasts"
+    )
+    parser.add_argument(
+        "--every",
+        type=int,
+        default=CYCLE_DAYS,
+        metavar="DAYS",
+        help=f"Days between cycles (default {CYCLE_DAYS}: daily)",
     )
     args = parser.parse_args()
 
@@ -176,14 +190,14 @@ def main() -> None:
         sys.exit(f"Nothing left to reveal: today is already {SOURCE_END}.")
     # Reveal up to each cycle day, run the cycle there, then go on: the cycle never sees
     # a day after the one it runs on.
-    stops = [] if args.no_cycle else cycle_days(current, target)
+    stops = [] if args.no_cycle else cycle_days(current, target, every=args.every)
     for stop in sorted({*stops, target}):  # target can also be a cycle day: run it once
         if stop > current:
             run_all(client, advance_sql(current, stop))
             print(f"Revealed {current + dt.timedelta(days=1)} to {stop}")
             current = stop
         if stop in stops:
-            weekly_cycle(stop)
+            cycle(stop)
     print(f"Today = {current}")
 
 

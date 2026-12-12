@@ -11,17 +11,22 @@ from distributeur.forecast.protocol import MAX_HORIZON
 from simulation import replay
 
 
-def test_cycle_runs_every_seven_days_from_the_cutoff():
+def test_cycle_runs_daily_by_default():
     cut = replay.CUTOFF
-    assert replay.cycle_days(cut, cut + dt.timedelta(days=20)) == [
+    assert len(replay.cycle_days(cut, cut + dt.timedelta(days=5))) == 5
+
+
+def test_weekly_cycle_runs_every_seven_days_from_the_cutoff():
+    cut = replay.CUTOFF
+    assert replay.cycle_days(cut, cut + dt.timedelta(days=20), every=7) == [
         cut + dt.timedelta(days=7),
         cut + dt.timedelta(days=14),
     ]
     # Advancing day by day hits the same cycle days.
     assert replay.cycle_days(
-        cut + dt.timedelta(days=6), cut + dt.timedelta(days=7)
+        cut + dt.timedelta(days=6), cut + dt.timedelta(days=7), every=7
     ) == [cut + dt.timedelta(days=7)]
-    assert replay.cycle_days(cut, cut + dt.timedelta(days=6)) == []
+    assert replay.cycle_days(cut, cut + dt.timedelta(days=6), every=7) == []
 
 
 def test_advance_reveals_only_the_new_days_and_moves_the_clock():
@@ -46,9 +51,11 @@ def test_refresh_frames_start_the_day_after_and_keep_checked_horizons():
             "location_type": ["store", "warehouse"],
         }
     )
-    units = np.random.default_rng(0).poisson(3, (2, 400)).astype(float)
+    point = np.tile(np.arange(1, MAX_HORIZON + 1, dtype=float), (2, 1))
     day = dt.date(2016, 1, 8)
-    production, history = refresh.forecast_frames(series, units, day, 0.99)
+    production, history = refresh.forecast_frames(
+        series, point, point * 0.5, point * 2, day, 0.99
+    )
     assert len(production) == 2 * MAX_HORIZON
     assert (production["period_start"] == dt.date(2016, 1, 9)).all()
     assert production["period_end"].max() == day + dt.timedelta(days=MAX_HORIZON)

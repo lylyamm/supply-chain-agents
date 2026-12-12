@@ -6,7 +6,7 @@ A supply chain control tower for a retailer, built as a team of AI agents on Goo
 - **Forecast demand** per product, store or warehouse over the next 1 to 28 days, with an interval that held for about 90% of past periods. The agent calls a forecast tool and never computes a number itself.
 - **Propose replenishment orders** that trade off cost, lead time and stock-out risk, negotiated with supplier agents over A2A, and evaluated in a simulator (later phases).
 
-**Status:** phases S2 and S3 done, running on a live replay: the agents see sales up to a clock that starts on 2016-01-01, and the 142 following days are revealed week by week, with forecast monitoring and retraining at each step (see [Live replay](#live-replay)). The data agent scores **31/31** on 31 reference questions, with the clock at 2016-01-01 (30/30 in each of 3 runs before the replay). The forecasting agent serves a 28-day moving average, which tied with BigQuery ML ARIMA_PLUS and beat a seasonal naive on the validation months (see [Results](#results)). Replenishment is next.
+**Status:** phases S2 and S3 done, running on a live replay: the agents see sales up to a clock that starts on 2016-01-01, and the 142 following days are revealed day by day, with daily forecast monitoring and retraining (see [Live replay](#live-replay)). The data agent scores **31/31** on 31 reference questions, with the clock at 2016-01-01 (30/30 in each of 3 runs before the replay). The forecasting agent serves a global LightGBM model that beat a 28-day moving average, BigQuery ML ARIMA_PLUS and a seasonal naive on the validation months and on the test month (see [Results](#results)). Replenishment is next.
 
 ## What it does
 
@@ -186,60 +186,62 @@ CA_3 is under the 3-day threshold, but its warehouse holds about 25 days of stoc
 | WAPE at 28 days, daily forecasts | Validation (mean of 3 months) | Test month |
 | --- | --- | --- |
 | Seasonal naive (last week repeated) | 92.7% | 103.5% |
-| **Moving average, 28 days** | **77.2%** | 86.7% |
-| BigQuery ML ARIMA_PLUS, one model per series | **77.2%** | 86.4% |
+| Moving average, 28 days | 77.2% | 86.7% |
+| BigQuery ML ARIMA_PLUS, one model per series | 77.2% | 86.4% |
+| **LightGBM, one global model** | **74.3%** | **81.3%** |
 
-- **ARIMA_PLUS beats the seasonal naive** on every period and horizon, but only **ties with the moving average on validation** (1 point better at 7 days). A tie does not justify a heavier model, so the moving average is the method served. ARIMA also under-forecasts on validation (bias about -5%) and its 90% intervals cover only 78 to 80% of days: both would cause stock-outs.
-- **Why a flat average holds up**: most series sell 0 to 3 units a day. At this level, one week of history is mostly noise and averaging 28 days removes it; ARIMA wins on low and mid-volume series and HOBBIES, and loses on high-volume series.
-- **Cost**: four ARIMA models over 1,200 series billed 3.1 GB, at most $0.88 at BigQuery ML's model-creation rate, under a hard byte cap on every statement.
+- **ARIMA_PLUS only ties with the moving average**: most series sell 0 to 3 units a day, and one series alone holds little signal beyond its recent level. It also under-forecasts (bias about -5%) and its intervals are too narrow (78 to 80% coverage for 90%).
+- **LightGBM learns across all products**: one model, trained on 3.5 million rows (series x origin x horizon day), sees the recent level of each series, its price compared with its recent prices, and what the calendar knows about the target day (weekday, events, SNAP days). Every feature is computed at the origin; prices after it are never used. It wins most on FOODS and high-volume series (-3 to -6 points), where weekday and SNAP effects are strong, and is weaker on low-volume series.
+- **Chosen on validation**: 6 variants were compared on the validation months only (all within 0.5 point); the test month was scored once.
+- **Cost**: LightGBM trains on a laptop in about 2 minutes per fold. The four ARIMA models billed 3.1 GB, at most $0.88, under a hard byte cap.
 
-**What the agent serves.** Totals over the next 1 to 28 days, for 1,200 store series and 600 warehouse series. The interval comes from the method's own errors on totals over the last 24 weeks, and its level was calibrated on the validation months so that 90% of real totals fall inside it:
+**What the agent serves.** LightGBM totals over the next 1 to 28 days, for 1,200 store series and 600 warehouse series (a warehouse is the sum of its stores). The interval comes from the model's errors on totals over the last 24 weeks, and its level was calibrated on the validation months so that 90% of real totals fall inside it:
 
 | Test month | WAPE of the 7-day total | Coverage | WAPE of the 28-day total | Coverage |
 | --- | --- | --- | --- | --- |
-| Stores | 45.6% | 92.4% | 32.8% | 89.1% |
-| Warehouses | 36.5% | 92.2% | 26.5% | 85.2% |
+| Stores | 42.5% (moving average 45.6%) | 91.9% | 30.0% (32.8%) | 89.2% |
+| Warehouses | 33.6% (36.5%) | 91.8% | 25.4% (26.5%) | 86.0% |
 
 <details>
 <summary>An example answer</summary>
 
 > Combien va-t-on vendre de FOODS_3_282 à CA_1 la semaine prochaine ?
 
-With the clock at 2016-01-01, the agent calls `forecast(product="FOODS_3_282", location="CA_1", horizon_days=7)` and answers: about **131 units** from 2 to 8 January 2016, between 20 and 231 units, a range that held for about 90% of past periods; 28-day moving average; observed sales history. The replay then revealed **190 units** sold that week: inside the interval. Asked for 3 months, it says forecasts stop at 28 days and gives the 28-day forecast.
+With the clock at 2016-01-01, the agent calls `forecast(product="FOODS_3_282", location="CA_1", horizon_days=7)` and answers: about **187 units** from 2 to 8 January 2016, between 75 and 286 units, a range that held for about 90% of past periods; one LightGBM model for all products, from recent sales, weekday, events, SNAP days and price; observed sales history. The replay then revealed **190 units** sold that week (the moving average had forecast 131, between 20 and 231). Asked for 3 months, it says forecasts stop at 28 days and gives the 28-day forecast.
 
 </details>
 
-**Limits.** Intervals at store x product level are wide (20 to 231 units for a week): that is the real uncertainty of a product selling about 20 units a day with promotions and events, and it is what safety stock must cover. ARIMA_PLUS was run with one configuration only (each try costs a model per month). Details: [evals/forecast/NOTES.md](evals/forecast/NOTES.md).
+**Limits.** Intervals at store x product level are wide (75 to 286 units for a week): that is the real uncertainty of a product selling about 20 units a day with promotions and events, and it is what safety stock must cover. ARIMA_PLUS was run with one configuration only (each try costs a model per month). LightGBM is weaker than the moving average on the lowest-volume third of the series. Details: [evals/forecast/NOTES.md](evals/forecast/NOTES.md).
 
 ### Live replay
 
-`simulation/replay.py` makes the data move. `--reset` puts the clock back to 2016-01-01; `--advance N` reveals the next N days of sales and prices from `m5` into `live`. Every 7 days, a weekly cycle runs as `forecast-rw`:
+`simulation/replay.py` makes the data move. `--reset` puts the clock back to 2016-01-01; `--advance N` reveals the next N days of sales and prices from `m5` into `live`. Every day (or every N days with `--every N`), a cycle runs as `forecast-rw`:
 
 ```mermaid
 flowchart LR
     M[(m5<br/>the future)] -- replay-rw reveals N days --> L[(live<br/>sales up to the clock)]
-    L --> C{Every 7 days}
+    L --> C{Every day}
     C --> MO[Monitoring<br/>forecasts issued 7 and 28 days ago<br/>vs sales revealed since]
     MO --> T[(forecast.monitoring<br/>WAPE, bias, coverage, alerts)]
-    C --> RE[Retraining<br/>moving average refitted up to the clock]
+    C --> RE[Retraining<br/>LightGBM retrained up to the clock]
     RE --> P[(forecast.production_forecasts<br/>served to the agent)]
 ```
 
 - **Monitoring** scores the forecasts against the sales revealed since, overall, per series type and per category, with the same metrics as the evaluation. Alerts: interval coverage under 80%, bias beyond +/-15%, WAPE more than 25% above the test-month reference, stale or missing sales.
-- **Retraining** refits the moving average on all sales up to the clock and republishes the forecasts, every week. The interval level stays the one calibrated on validation; recalibrating is a separate step, to run when coverage drifts.
+- **Retraining** retrains LightGBM on all sales, prices and the calendar up to the clock and republishes the forecasts. It takes about a minute, so it runs daily, as is common in retail: yesterday's sales are in today's forecast. The interval level stays the one calibrated on validation; recalibrating is a separate step, to run when coverage drifts.
 - **No leak**: the agents' accounts cannot read `m5`; only `replay-rw` can, and it writes only to `live`.
 
-First five weekly cycles (7-day totals, all series):
+First five weeks, weekly cycle so both methods can be compared (7-day totals, all series):
 
-| Cycle | WAPE | Bias | Coverage |
-| --- | --- | --- | --- |
-| 2016-01-08 | 36% | -11% | 94% |
-| 2016-01-15 | 31% | -8% | 95% |
-| 2016-01-22 | 31% | -7% | 96% |
-| 2016-01-29 | 29% | -3% | 95% |
-| 2016-02-05 | 28% | -3% | 95% |
+| Cycle | WAPE LightGBM | WAPE moving average | Bias LightGBM | Coverage LightGBM |
+| --- | --- | --- | --- | --- |
+| 2016-01-08 | **31%** | 36% | -7% | 94% |
+| 2016-01-15 | **29%** | 31% | -6% | 95% |
+| 2016-01-22 | **29%** | 31% | -9% | 95% |
+| 2016-01-29 | 29% | 29% | -8% | 94% |
+| 2016-02-05 | 28% | 28% | -0% | 93% |
 
-The first January weeks are under-forecast, and the bias fades by the end of the month. Coverage stays above the 90% target.
+LightGBM is better in the weeks right after Christmas and level after. January is under-forecast by both methods (28-day totals: bias -11% and -12%); coverage stays above the 90% target on 7-day totals.
 
 ## Quickstart
 
@@ -267,9 +269,10 @@ uv run python -m distributeur.data_agent.ask "Which stores were out of stock on 
 uv run python -m evals.data_agent.run_eval
 uv run python -m evals.data_agent.compare_runs evals/data_agent/results/<run1>.json <run2>.json
 
-# Forecasting: baselines, ARIMA_PLUS (trains 4 BigQuery ML models), served forecasts, then ask
+# Forecasting: baselines, ARIMA_PLUS (trains 4 BigQuery ML models), LightGBM, served forecasts, then ask
 uv run python -m evals.forecast.run_baselines
 uv run python -m evals.forecast.run_arima
+uv run python -m evals.forecast.run_gbm
 uv run python -m evals.forecast.build_production
 uv run python -m distributeur.forecast_agent.ask "How many FOODS_3_282 will CA_1 sell next week?"
 
@@ -287,8 +290,8 @@ simulation/            simulated supply chain layer (seeded), live replay
 distributeur/          retailer-side agents
   semantic/            semantic layer, examples, live validation
   data_agent/          data agent: prompt, guardrails, executor, tool
-  forecast/            forecasting protocol, baselines, metrics, ARIMA_PLUS, served forecasts,
-                       weekly refresh and monitoring
+  forecast/            forecasting protocol, baselines, metrics, ARIMA_PLUS, LightGBM,
+                       served forecasts, daily refresh and monitoring
   forecast_agent/      forecasting agent and its forecast tool
 fournisseurs/          supplier agents, exposed over A2A (later)
 evals/data_agent/      golden questions, metric, runner, results of every run
@@ -302,7 +305,8 @@ infra/                 Terraform (later)
 - [x] Data: M5 subset and simulated layer
 - [x] S2: data agent, semantic layer, guardrails, evaluation
 - [x] S3: forecasting: protocol and baselines, BigQuery ML model, forecasting agent
-- [x] Live replay: history up to 2016-01-01, the rest revealed day by day, weekly monitoring and retraining
+- [x] Live replay: history up to 2016-01-01, the rest revealed day by day, daily monitoring and retraining
+- [x] Global LightGBM forecaster, served and retrained daily
 - [ ] Replenishment agent, supplier agents over A2A, orchestrator
 - [ ] Simulator to evaluate decisions (cost, service level), deployment and Terraform
 
